@@ -1,22 +1,4 @@
 class StyleSheet:
-    #constantes
-    BACKGROUND = "#313338"
-    SIDEBAR = "#2B2D31"
-    SURFACE = "#383A40"
-    SURFACE_HOVER = "#404249"
-    SURFACE_ACTIVE = "#43458B"
-
-    ACCENT = "#5865F2"
-    ACCENT_HOVER = "#4752C4"
-
-    TEXT = "#F2F3F5"
-    TEXT_SECONDARY = "#B5BAC1"
-    TEXT_MUTED = "#949BA4"
-
-    BORDER = "#25262A"
-    SUCCESS = "#23A559"
-    DANGER = "#F23F43"
-
     MAIN = """
     /* =========================
         GLOBAL

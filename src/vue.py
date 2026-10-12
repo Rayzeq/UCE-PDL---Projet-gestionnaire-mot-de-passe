@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget
 from stylesheet import StyleSheet
 
 
@@ -7,23 +7,45 @@ class Vue(QMainWindow):
             super().__init__()
             self.setWindowTitle("Gestionnaire de mots de passe")
             self.resize(1280, 720)
-            self.central_widget = QWidget()
-            self.setCentralWidget(self.central_widget)
-            self.main_layout = QVBoxLayout(self.central_widget)
             self.setStyleSheet(StyleSheet.MAIN)
 
-    def ask_master_password_page(self):
-        title = QLabel("Mot de passe principal")
-        password = QLineEdit()
-        password.setPlaceholderText("Saisissez votre mot de passe")
-        password.setEchoMode(QLineEdit.EchoMode.Password)
+            self.pages = QStackedWidget()
+            self.setCentralWidget(self.pages)
 
-        error_label = QLabel()
-        submit_button = QPushButton("Déverrouiller")
+            self.set_welcome_page()
+            self.set_main_page()
 
-        self.main_layout.addWidget(title)
-        self.main_layout.addWidget(password)
-        self.main_layout.addWidget(error_label)
-        self.main_layout.addWidget(submit_button)
+            self.pages.addWidget(self.login_page)
+            self.pages.addWidget(self.main_page)
 
-        return password, error_label, submit_button
+            self.pages.setCurrentWidget(self.login_page)
+
+    def set_welcome_page(self):
+        self.login_page = QWidget()
+        layout = QVBoxLayout(self.login_page)
+
+        layout.addWidget(QLabel("Page d'accueil"))
+        self.password = QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password.setPlaceholderText("Mot de passe")
+        self.error_label = QLabel()
+        self.submit_button = QPushButton("Déverrouiller")
+
+        layout.addWidget(self.password)
+        layout.addWidget(self.error_label)
+        layout.addWidget(self.submit_button)
+
+    def set_main_page(self):
+        self.main_page = QWidget()
+        layout = QVBoxLayout(self.main_page)
+        layout.addWidget(QLabel("Page principale"))
+
+    def ask_master_password(self):
+        return self.password, self.error_label, self.submit_button
+
+    def display(self, page_to_show : int):
+        match page_to_show:
+            case 0: #login page
+                self.pages.setCurrentWidget(self.login_page)
+            case 1: #main page
+                self.pages.setCurrentWidget(self.main_page)

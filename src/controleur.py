@@ -1,10 +1,9 @@
 from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton
 
-from model import storage
-
 
 class Controleur:
-    def __init__(self, vue):
+    def __init__(self, modele, vue):
+        self.modele = modele
         self.vue = vue
 
     def connect_master_password(
@@ -18,9 +17,9 @@ class Controleur:
 
             if not value:
                 error_label.setText("Saisissez votre mot de passe.")
-            elif storage.check_password(value):
+            elif self.modele.storage.check_password(value):
                 password.clear()
-                # on_success()
+                self.vue.display(1) #main page
             else:
                 error_label.setText("Mot de passe incorrect.")
                 password.clear()
