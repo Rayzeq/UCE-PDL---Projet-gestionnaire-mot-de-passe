@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from src import storage
-from src.actions import add_password, import_json
+from src.model import storage
+from src.model.actions import add_password, import_json
 
 TEST_PASSWORD = "test"
 
