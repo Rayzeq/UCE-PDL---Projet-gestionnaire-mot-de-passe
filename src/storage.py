@@ -2,6 +2,7 @@ import hashlib
 import json
 import random
 from pathlib import Path
+from typing import TypedDict
 
 import cryptocode
 
@@ -18,6 +19,12 @@ class NoPasswordSetError(Exception):
 
 class WrongPasswordError(Exception):
     """The given password is wrong."""
+
+
+class PasswordEntry(TypedDict):
+    site: str
+    username: str
+    password: str
 
 
 def set_password(password: str) -> None:
@@ -45,12 +52,12 @@ def check_password(password: str) -> bool:
     return m.digest() == stored_password
 
 
-def save(data: list[tuple[str, str, str]], password: str):
+def save(data: list[PasswordEntry], password: str) -> None:
     serialized_data = json.dumps(data)
     STORAGE_PATH.write_text(cryptocode.encrypt(serialized_data, password))
 
 
-def load(password: str) -> list[tuple[str, str, str]]:
+def load(password: str) -> list[PasswordEntry]:
     if not check_password(password):
         raise WrongPasswordError
 
