@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget
+from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget, QGridLayout, QFrame
 from stylesheet import StyleSheet
 
 
@@ -18,7 +18,7 @@ class Vue(QMainWindow):
             self.pages.addWidget(self.login_page)
             self.pages.addWidget(self.main_page)
 
-            self.pages.setCurrentWidget(self.login_page)
+            self.pages.setCurrentWidget(self.main_page)
 
     def set_welcome_page(self):
         self.login_page = QWidget()
@@ -37,8 +37,35 @@ class Vue(QMainWindow):
 
     def set_main_page(self):
         self.main_page = QWidget()
-        layout = QVBoxLayout(self.main_page)
-        layout.addWidget(QLabel("Page principale"))
+        grid = QGridLayout(self.main_page)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(0)
+
+        # Barre latérale gauche
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar_layout = QVBoxLayout(sidebar)
+
+        for name in ["Paramètres", "Ajouter un mot de passe", "Importer des mots de passe", "Se déconnecter"]:
+            button = QPushButton(name)
+            sidebar_layout.addWidget(button)
+
+        sidebar_layout.addStretch()
+
+        # Zone de contenu droite
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+
+        content_layout.addWidget(QLabel("Bienvenue"))
+        content_layout.addWidget(QLabel("Votre coffre-fort est déverrouillé."))
+        content_layout.addStretch()
+
+        # Placement dans la grille
+        grid.addWidget(sidebar, 0, 0)
+        grid.addWidget(content, 0, 1)
+
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 4)
 
     def ask_master_password(self):
         return self.password, self.error_label, self.submit_button

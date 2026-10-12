@@ -1,6 +1,6 @@
 import json
 
-from src.model import storage
+from model import storage
 
 
 def add_password(master_password: str, site: str, username: str, password: str):
