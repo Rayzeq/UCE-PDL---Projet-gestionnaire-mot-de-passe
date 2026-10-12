@@ -18,7 +18,7 @@ class Vue(QMainWindow):
             self.pages.addWidget(self.login_page)
             self.pages.addWidget(self.main_page)
 
-            self.pages.setCurrentWidget(self.main_page)
+            self.pages.setCurrentWidget(self.login_page)
 
     def set_welcome_page(self):
         self.login_page = QWidget()
