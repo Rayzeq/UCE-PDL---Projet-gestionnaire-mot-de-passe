@@ -143,29 +143,25 @@ class Vue(QMainWindow):
     def display_add_new_pwd_sub_page(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("Ajouter un compte")
-        dialog.setFixedSize(350, 320)
+        dialog.setFixedSize(640, 480)
 
         layout = QVBoxLayout(dialog)
         layout.setSpacing(10)
 
-        # Nom du compte
         self.add_new_mdp_name_input = QLineEdit()
         self.add_new_mdp_name_input.setObjectName("nameInput")
         self.add_new_mdp_name_input.setPlaceholderText("Nom (ex. Gmail)")
 
-        # URL associée
         self.add_new_mdp_url_input = QLineEdit()
         self.add_new_mdp_url_input.setObjectName("urlInput")
         self.add_new_mdp_url_input.setPlaceholderText(
             "URL (ex. https://mail.google.com)"
         )
 
-        # Nom d'utilisateur
         self.add_new_mdp_username_input = QLineEdit()
         self.add_new_mdp_username_input.setObjectName("usernameInput")
         self.add_new_mdp_username_input.setPlaceholderText("Nom d'utilisateur")
 
-        # Mot de passe
         self.add_new_mdp_password_input = QLineEdit()
         self.add_new_mdp_password_input.setObjectName("passwordInput")
         self.add_new_mdp_password_input.setEchoMode(
@@ -173,7 +169,6 @@ class Vue(QMainWindow):
         )
         self.add_new_mdp_password_input.setPlaceholderText("Mot de passe")
 
-        # Message d'erreur
         self.add_new_mdp_error_label = QLabel()
         self.add_new_mdp_error_label.setObjectName("errorLabel")
         self.add_new_mdp_error_label.hide()
@@ -182,7 +177,6 @@ class Vue(QMainWindow):
             self.add_new_mdp_error_label.hide
         )
 
-        # Boutons
         self.add_new_mdp_submit_button = QPushButton("Enregistrer")
         self.add_new_mdp_submit_button.setObjectName("unlockButton")
         self.add_new_mdp_submit_button.clicked.connect(dialog.accept)
@@ -194,13 +188,13 @@ class Vue(QMainWindow):
         buttons_layout.addWidget(self.add_new_mdp_cancel_button)
         buttons_layout.addWidget(self.add_new_mdp_submit_button)
 
-        # Assemblage
         layout.addWidget(self.add_new_mdp_name_input)
         layout.addWidget(self.add_new_mdp_url_input)
         layout.addWidget(self.add_new_mdp_username_input)
         layout.addWidget(self.add_new_mdp_password_input)
         layout.addWidget(self.add_new_mdp_error_label)
         layout.addLayout(buttons_layout)
+
     def set_create_password_page(self):
         self.create_password_page = QWidget()
         main_layout = QVBoxLayout(self.create_password_page)
@@ -279,6 +273,7 @@ class Vue(QMainWindow):
             case 1: #main page
                 self.pages.setCurrentWidget(self.main_page)
             case 2:
+                print("67")
                 self.display_add_new_pwd_sub_page()
             case 3: #create master password page
                 self.pages.setCurrentWidget(self.create_password_page)
