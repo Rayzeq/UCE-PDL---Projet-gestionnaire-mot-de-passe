@@ -13,6 +13,7 @@ def main():
     modele = Modele()
     vue = Vue()
     controleur = Controleur(modele, vue)
+    vue.controleur = controleur
 
     login_password, login_error_label, login_button = vue.ask_master_password()
     controleur.connect_master_password(login_password, login_error_label, login_button)
