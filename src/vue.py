@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QDialog,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -14,7 +15,6 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QVBoxLayout,
     QWidget,
-    QDialog
 )
 
 from stylesheet import StyleSheet
@@ -25,25 +25,24 @@ if TYPE_CHECKING:
 
 class Vue(QMainWindow):
     def __init__(self):
-            super().__init__)
-            self.setWindowTitle("Gestionnaire de mots de passe")
-            self.resize(1280, 720)
-            self.setStyleSheet(StyleSheet.MAIN)
+        super().__init__()
+        self.setWindowTitle("Gestionnaire de mots de passe")
+        self.resize(1280, 720)
+        self.setStyleSheet(StyleSheet.MAIN)
 
-            self.pages = QStackedWidget()
-            self.setCentralWidget(self.pages)
+        self.pages = QStackedWidget()
+        self.setCentralWidget(self.pages)
 
-            self.set_login_page()
-            self.set_main_page()
-            self.display_add_new_pwd_sub_page()
-            self.set_create_password_page()
+        self.set_login_page()
+        self.set_main_page()
+        self.display_add_new_pwd_sub_page()
+        self.set_create_password_page()
 
+        self.pages.addWidget(self.login_page)
+        self.pages.addWidget(self.main_page)
+        self.pages.addWidget(self.create_password_page)
 
-            self.pages.addWidget(self.login_page)
-            self.pages.addWidget(self.main_page)
-            self.pages.addWidget(self.create_password_page)
-
-            self.pages.setCurrentWidget(self.login_page)
+        self.pages.setCurrentWidget(self.login_page)
 
     def set_login_page(self):
         self.login_page = QWidget()
@@ -71,7 +70,7 @@ class Vue(QMainWindow):
         card_layout.addSpacing(8)
 
         subtitle = QLabel(
-            "Déverrouillez votre espace pour continuer."
+            "Déverrouillez votre espace pour continuer.",
         )
         subtitle.setObjectName("welcomeSubtitle")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -100,7 +99,7 @@ class Vue(QMainWindow):
         self.login_button.setObjectName("unlockButton")
         self.login_button.setMinimumHeight(46)
         self.login_button.setCursor(
-            Qt.CursorShape.PointingHandCursor
+            Qt.CursorShape.PointingHandCursor,
         )
         self.login_button.setDefault(True)
 
@@ -117,7 +116,7 @@ class Vue(QMainWindow):
         card_layout.addWidget(self.login_error_label)
         card_layout.addSpacing(16)
 
-        #La carte reste centrée et ne s'étire pas sur toute la fenêtre
+        # La carte reste centrée et ne s'étire pas sur toute la fenêtre
         card_wrapper = QHBoxLayout()
         card_wrapper.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card_wrapper.addWidget(card)
@@ -125,7 +124,7 @@ class Vue(QMainWindow):
         main_layout.addLayout(card_wrapper)
 
         self.login_password.returnPressed.connect(
-            self.login_button.click
+            self.login_button.click,
         )
 
     def set_main_page(self):
@@ -185,7 +184,7 @@ class Vue(QMainWindow):
         self.add_new_mdp_url_input = QLineEdit()
         self.add_new_mdp_url_input.setObjectName("urlInput")
         self.add_new_mdp_url_input.setPlaceholderText(
-            "URL (ex. https://mail.google.com)"
+            "URL (ex. https://mail.google.com)",
         )
 
         self.add_new_mdp_username_input = QLineEdit()
@@ -195,7 +194,7 @@ class Vue(QMainWindow):
         self.add_new_mdp_password_input = QLineEdit()
         self.add_new_mdp_password_input.setObjectName("passwordInput")
         self.add_new_mdp_password_input.setEchoMode(
-            QLineEdit.EchoMode.Password
+            QLineEdit.EchoMode.Password,
         )
         self.add_new_mdp_password_input.setPlaceholderText("Mot de passe")
 
@@ -204,7 +203,7 @@ class Vue(QMainWindow):
         self.add_new_mdp_error_label.hide()
 
         self.add_new_mdp_password_input.textChanged.connect(
-            self.add_new_mdp_error_label.hide
+            self.add_new_mdp_error_label.hide,
         )
 
         self.add_new_mdp_submit_button = QPushButton("Enregistrer")
@@ -274,14 +273,16 @@ class Vue(QMainWindow):
 
         subtitle = QLabel(
             "Créez votre mot de passe principal. Il protège votre coffre-fort, "
-            "faites VRAIMENT attention quoi."
+            "faites VRAIMENT attention quoi.",
         )
         subtitle.setObjectName("welcomeSubtitle")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle.setWordWrap(True)
 
         self.new_password = self._password_field("Mot de passe principal")
-        self.new_password_confirmation = self._password_field("Confirmer le mot de passe")
+        self.new_password_confirmation = self._password_field(
+            "Confirmer le mot de passe"
+        )
 
         self.create_button = QPushButton("Créer le coffre-fort")
         self.create_button.setObjectName("unlockButton")
@@ -321,21 +322,33 @@ class Vue(QMainWindow):
         return self.ask_add_new_mdp_button
 
     def add_new_mdp(self):
-        return self.add_new_mdp_name_input, self.add_new_mdp_url_input, self.add_new_mdp_username_input, self.add_new_mdp_password_input, self.add_new_mdp_error_label, self.add_new_mdp_cancel_button, self.add_new_mdp_submit_button
+        return (
+            self.add_new_mdp_name_input,
+            self.add_new_mdp_url_input,
+            self.add_new_mdp_username_input,
+            self.add_new_mdp_password_input,
+            self.add_new_mdp_error_label,
+            self.add_new_mdp_cancel_button,
+            self.add_new_mdp_submit_button,
+        )
 
     def ask_new_master_password(self):
-        return self.new_password, self.new_password_confirmation, self.create_error_label, self.create_button
+        return (
+            self.new_password,
+            self.new_password_confirmation,
+            self.create_error_label,
+            self.create_button,
+        )
 
-
-    def display(self, page_to_show : int):
+    def display(self, page_to_show: int):
         match page_to_show:
-            case 0: #login page
+            case 0:  # login page
                 self.pages.setCurrentWidget(self.login_page)
-            case 1: #main page
+            case 1:  # main page
                 self.pages.setCurrentWidget(self.main_page)
                 self.refresh_passwords()
             case 2:
                 print("67")
                 self.display_add_new_pwd_sub_page()
-            case 3: #create master password page
+            case 3:  # create master password page
                 self.pages.setCurrentWidget(self.create_password_page)
