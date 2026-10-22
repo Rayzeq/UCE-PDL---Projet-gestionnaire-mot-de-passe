@@ -142,7 +142,7 @@ class Vue(QMainWindow):
 
     def display_add_new_pwd_sub_page(self):
         dialog = QDialog(self)
-        dialog.setWindowTitle("Ajouter un compte")
+        dialog.setWindowTitle("Ajouter un mot de passe")
         dialog.setFixedSize(640, 480)
 
         layout = QVBoxLayout(dialog)
