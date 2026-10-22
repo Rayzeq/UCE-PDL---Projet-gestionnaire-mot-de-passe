@@ -15,9 +15,12 @@ class Vue(QMainWindow):
 
             self.set_welcome_page()
             self.set_main_page()
+            self.set_create_password_page()
+
 
             self.pages.addWidget(self.login_page)
             self.pages.addWidget(self.main_page)
+            self.pages.addWidget(self.create_password_page)
 
             self.pages.setCurrentWidget(self.login_page)
 
@@ -146,8 +149,70 @@ class Vue(QMainWindow):
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 4)
 
+    def set_create_password_page(self):
+        self.create_password_page = QWidget()
+        main_layout = QVBoxLayout(self.create_password_page)
+        main_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        # Même carte centrée que la page de connexion
+        card = QFrame()
+        card.setObjectName("welcomeCard")
+        card.setMaximumWidth(420)
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(36, 40, 36, 36)
+
+        title = QLabel("Bienvenue")
+        title.setObjectName("welcomeTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        subtitle = QLabel(
+            "Créez votre mot de passe principal. Il protège votre coffre-fort, "
+            "faites VRAIMENT attention quoi."
+        )
+        subtitle.setObjectName("welcomeSubtitle")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        subtitle.setWordWrap(True)
+
+        self.new_password = self._password_field("Mot de passe principal")
+        self.new_password_confirmation = self._password_field("Confirmer le mot de passe")
+
+        self.create_button = QPushButton("Créer le coffre-fort")
+        self.create_button.setObjectName("unlockButton")
+        self.create_button.setMinimumHeight(46)
+        self.create_button.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        self.create_error_label = QLabel()
+        self.create_error_label.setObjectName("errorLabel")
+        self.create_error_label.setWordWrap(True)
+
+        card_layout.addWidget(title)
+        card_layout.addSpacing(8)
+        card_layout.addWidget(subtitle)
+        card_layout.addSpacing(32)
+        card_layout.addWidget(self.new_password)
+        card_layout.addSpacing(12)
+        card_layout.addWidget(self.new_password_confirmation)
+        card_layout.addSpacing(12)
+        card_layout.addWidget(self.create_button)
+        card_layout.addSpacing(20)
+        card_layout.addWidget(self.create_error_label)
+
+        main_layout.addWidget(card)
+
+    def _password_field(self, placeholder: str) -> QLineEdit:
+        field = QLineEdit()
+        field.setObjectName("passwordInput")
+        field.setEchoMode(QLineEdit.EchoMode.Password)
+        field.setPlaceholderText(placeholder)
+        field.setMinimumHeight(46)
+        return field
+
     def ask_master_password(self):
         return self.password, self.error_label, self.submit_button
+
+    def ask_new_master_password(self):
+        return self.new_password, self.new_password_confirmation, self.create_error_label, self.create_button
+
 
     def display(self, page_to_show : int):
         match page_to_show:
@@ -155,3 +220,6 @@ class Vue(QMainWindow):
                 self.pages.setCurrentWidget(self.login_page)
             case 1: #main page
                 self.pages.setCurrentWidget(self.main_page)
+            case 2: #create master password page
+                self.pages.setCurrentWidget(self.create_password_page)
+

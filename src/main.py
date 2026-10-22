@@ -16,6 +16,8 @@ def main():
 
     password, error_label, submit_button = vue.ask_master_password()
     controleur.connect_master_password(password, error_label, submit_button)
+    controleur.connect_create_master_password(*vue.ask_new_master_password())
+    controleur.show_first_page()
 
     vue.show()
 
