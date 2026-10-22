@@ -6,25 +6,39 @@ class Controleur:
         self.modele = modele
         self.vue = vue
 
-    def connect_master_password(
-        self,
-        password: QLineEdit,
-        error_label: QLabel,
-        submit_button: QPushButton,
-    ):
+    def connect_master_password(self, login_password: QLineEdit, login_error_label: QLabel, login_button: QPushButton):
         def unlock():
-            value = password.text()
+            value = login_password.text()
 
             if not value:
-                error_label.setText("Erreur : veuillez saisir votre mot de passe.")
-                error_label.show()
+                login_error_label.setText("Erreur : veuillez saisir votre mot de passe.")
+                login_error_label.show()
             elif self.modele.storage.check_password(value):
-                password.clear()
+                login_password.clear()
                 self.vue.display(1) #main page
             else:
-                error_label.setText("Erreur : mot de passe incorrect.")
-                error_label.show()
-                password.clear()
+                login_error_label.setText("Erreur : mot de passe incorrect.")
+                login_error_label.show()
+                login_password.clear()
 
-        submit_button.clicked.connect(unlock)
-        password.returnPressed.connect(unlock)
+        login_button.clicked.connect(unlock)
+        login_password.returnPressed.connect(unlock)
+
+    def ask_add_new_password(self, ask_add_new_pwd_button : QPushButton):
+        def ask_add_new_pwd():
+            self.vue.display(2)
+
+        ask_add_new_pwd_button.clicked.connect(ask_add_new_pwd)
+
+    def add_new_password(self, add_new_mdp_name_input, add_new_mdp_url_input, add_new_mdp_username_input, add_new_mdp_password_input, add_new_mdp_error_label, add_new_mdp_cancel_button, add_new_mdp_submit_button):
+        def add_new_pwd():
+            value = add_new_mdp_password_input.text()
+
+            if not value:
+                add_new_mdp_error_label.setText("Erreur : veuillez saisir votre mot de passe.")
+                add_new_mdp_error_label.show()
+            else:
+                self.modele.actions.add_password()
+                self.vue.display(2)
+
+        add_new_mdp_submit_button.clicked.connect(add_new_pwd)

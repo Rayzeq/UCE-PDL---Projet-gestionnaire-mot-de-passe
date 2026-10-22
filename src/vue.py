@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMainWindow, QHBoxLayout, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget, QGridLayout, QFrame
+from PySide6.QtWidgets import QMainWindow, QHBoxLayout, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget, QGridLayout, QFrame, QDialog
 from stylesheet import StyleSheet
 
 
@@ -13,25 +13,24 @@ class Vue(QMainWindow):
             self.pages = QStackedWidget()
             self.setCentralWidget(self.pages)
 
-            self.set_welcome_page()
+            self.set_login_page()
             self.set_main_page()
+            self.display_add_new_pwd_sub_page()
 
             self.pages.addWidget(self.login_page)
             self.pages.addWidget(self.main_page)
 
             self.pages.setCurrentWidget(self.login_page)
 
-    def set_welcome_page(self):
+    def set_login_page(self):
         self.login_page = QWidget()
         self.login_page.setObjectName("welcomePage")
 
-        # Layout principal : centre verticalement et horizontalement le contenu
         main_layout = QVBoxLayout(self.login_page)
         main_layout.setContentsMargins(32, 32, 32, 32)
         main_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         main_layout.setSpacing(0)
 
-        # Conteneur central
         card = QFrame()
         card.setObjectName("welcomeCard")
         card.setMaximumWidth(420)
@@ -40,7 +39,6 @@ class Vue(QMainWindow):
         card_layout.setContentsMargins(36, 40, 36, 36)
         card_layout.setSpacing(0)
 
-        # Titre principal
         title = QLabel("Bon retour parmi nous")
         title.setObjectName("welcomeTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -49,7 +47,6 @@ class Vue(QMainWindow):
         card_layout.addWidget(title)
         card_layout.addSpacing(8)
 
-        # Sous-titre
         subtitle = QLabel(
             "Déverrouillez votre espace pour continuer."
         )
@@ -60,59 +57,53 @@ class Vue(QMainWindow):
         card_layout.addWidget(subtitle)
         card_layout.addSpacing(32)
 
-        # Libellé du champ
         password_label = QLabel("Mot de passe")
         password_label.setObjectName("fieldLabel")
 
         card_layout.addWidget(password_label)
         card_layout.addSpacing(8)
 
-        # Champ de saisie
-        self.password = QLineEdit()
-        self.password.setObjectName("passwordInput")
-        self.password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.password.setPlaceholderText("Saisissez votre mot de passe")
-        self.password.setMinimumHeight(46)
-        self.password.setClearButtonEnabled(True)
+        self.login_password = QLineEdit()
+        self.login_password.setObjectName("passwordInput")
+        self.login_password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.login_password.setPlaceholderText("Saisissez votre mot de passe")
+        self.login_password.setMinimumHeight(46)
+        self.login_password.setClearButtonEnabled(True)
 
-        card_layout.addWidget(self.password)
+        card_layout.addWidget(self.login_password)
         card_layout.addSpacing(12)
 
-        # Bouton principal
-        self.submit_button = QPushButton("Déverrouiller")
-        self.submit_button.setObjectName("unlockButton")
-        self.submit_button.setMinimumHeight(46)
-        self.submit_button.setCursor(
+        self.login_button = QPushButton("Déverrouiller")
+        self.login_button.setObjectName("unlockButton")
+        self.login_button.setMinimumHeight(46)
+        self.login_button.setCursor(
             Qt.CursorShape.PointingHandCursor
         )
-        self.submit_button.setDefault(True)
+        self.login_button.setDefault(True)
 
-        card_layout.addWidget(self.submit_button)
+        card_layout.addWidget(self.login_button)
         card_layout.addSpacing(20)
 
-        # Message d'erreur
-        self.error_label = QLabel()
-        self.error_label.setObjectName("errorLabel")
-        self.error_label.setWordWrap(True)
-        self.error_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        self.error_label.hide()
-        self.password.textChanged.connect(self.error_label.hide)
+        self.login_error_label = QLabel()
+        self.login_error_label.setObjectName("errorLabel")
+        self.login_error_label.setWordWrap(True)
+        self.login_error_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.login_error_label.hide()
+        self.login_password.textChanged.connect(self.login_error_label.hide)
 
-        card_layout.addWidget(self.error_label)
+        card_layout.addWidget(self.login_error_label)
         card_layout.addSpacing(16)
 
-        # La carte reste centrée et ne s'étire pas sur toute la fenêtre
+        #La carte reste centrée et ne s'étire pas sur toute la fenêtre
         card_wrapper = QHBoxLayout()
         card_wrapper.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card_wrapper.addWidget(card)
 
         main_layout.addLayout(card_wrapper)
 
-        # Entrée clavier = clic sur le bouton
-        self.password.returnPressed.connect(
-            self.submit_button.click
+        self.login_password.returnPressed.connect(
+            self.login_button.click
         )
-
 
     def set_main_page(self):
         self.main_page = QWidget()
@@ -120,18 +111,19 @@ class Vue(QMainWindow):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(0)
 
-        # Barre latérale gauche
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
         sidebar_layout = QVBoxLayout(sidebar)
 
-        for name in ["Paramètres", "Ajouter un mot de passe", "Importer des mots de passe", "Se déconnecter"]:
-            button = QPushButton(name)
-            sidebar_layout.addWidget(button)
+        settings_button = QPushButton("Paramètres")
+        sidebar_layout.addWidget(settings_button)
+        self.ask_add_new_mdp_button = QPushButton("Ajouter un mot de passe")
+        sidebar_layout.addWidget(self.ask_add_new_mdp_button)
+        logout_button = QPushButton("Se déconnecter")
+        sidebar_layout.addWidget(logout_button)
 
         sidebar_layout.addStretch()
 
-        # Zone de contenu droite
         content = QWidget()
         content_layout = QVBoxLayout(content)
 
@@ -139,15 +131,83 @@ class Vue(QMainWindow):
         content_layout.addWidget(QLabel("Votre coffre-fort est déverrouillé."))
         content_layout.addStretch()
 
-        # Placement dans la grille
         grid.addWidget(sidebar, 0, 0)
         grid.addWidget(content, 0, 1)
 
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 4)
 
+    def display_add_new_pwd_sub_page(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Ajouter un compte")
+        dialog.setFixedSize(350, 320)
+
+        layout = QVBoxLayout(dialog)
+        layout.setSpacing(10)
+
+        # Nom du compte
+        self.add_new_mdp_name_input = QLineEdit()
+        self.add_new_mdp_name_input.setObjectName("nameInput")
+        self.add_new_mdp_name_input.setPlaceholderText("Nom (ex. Gmail)")
+
+        # URL associée
+        self.add_new_mdp_url_input = QLineEdit()
+        self.add_new_mdp_url_input.setObjectName("urlInput")
+        self.add_new_mdp_url_input.setPlaceholderText(
+            "URL (ex. https://mail.google.com)"
+        )
+
+        # Nom d'utilisateur
+        self.add_new_mdp_username_input = QLineEdit()
+        self.add_new_mdp_username_input.setObjectName("usernameInput")
+        self.add_new_mdp_username_input.setPlaceholderText("Nom d'utilisateur")
+
+        # Mot de passe
+        self.add_new_mdp_password_input = QLineEdit()
+        self.add_new_mdp_password_input.setObjectName("passwordInput")
+        self.add_new_mdp_password_input.setEchoMode(
+            QLineEdit.EchoMode.Password
+        )
+        self.add_new_mdp_password_input.setPlaceholderText("Mot de passe")
+
+        # Message d'erreur
+        self.add_new_mdp_error_label = QLabel()
+        self.add_new_mdp_error_label.setObjectName("errorLabel")
+        self.add_new_mdp_error_label.hide()
+
+        self.add_new_mdp_password_input.textChanged.connect(
+            self.add_new_mdp_error_label.hide
+        )
+
+        # Boutons
+        self.add_new_mdp_submit_button = QPushButton("Enregistrer")
+        self.add_new_mdp_submit_button.setObjectName("unlockButton")
+        self.add_new_mdp_submit_button.clicked.connect(dialog.accept)
+
+        self.add_new_mdp_cancel_button = QPushButton("Annuler")
+        self.add_new_mdp_cancel_button.clicked.connect(dialog.reject)
+
+        buttons_layout = QHBoxLayout()
+        buttons_layout.addWidget(self.add_new_mdp_cancel_button)
+        buttons_layout.addWidget(self.add_new_mdp_submit_button)
+
+        # Assemblage
+        layout.addWidget(self.add_new_mdp_name_input)
+        layout.addWidget(self.add_new_mdp_url_input)
+        layout.addWidget(self.add_new_mdp_username_input)
+        layout.addWidget(self.add_new_mdp_password_input)
+        layout.addWidget(self.add_new_mdp_error_label)
+        layout.addLayout(buttons_layout)
+
     def ask_master_password(self):
-        return self.password, self.error_label, self.submit_button
+        return self.login_password, self.login_error_label, self.login_button
+
+    def ask_to_add_new_mdp(self):
+        return self.ask_add_new_mdp_button
+
+    def add_new_mdp(self):
+        return self.add_new_mdp_name_input, self.add_new_mdp_url_input, self.add_new_mdp_username_input, self.add_new_mdp_password_input, self.add_new_mdp_error_label, self.add_new_mdp_cancel_button, self.add_new_mdp_submit_button
+
 
     def display(self, page_to_show : int):
         match page_to_show:
@@ -155,3 +215,5 @@ class Vue(QMainWindow):
                 self.pages.setCurrentWidget(self.login_page)
             case 1: #main page
                 self.pages.setCurrentWidget(self.main_page)
+            case 2:
+                self.display_add_new_pwd_sub_page()
