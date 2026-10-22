@@ -65,6 +65,11 @@ class StyleSheet:
         color: #949BA4;
     }
 
+    QLabel#errorLabel {
+        color: #ED4245;
+        font-weight: bold;
+    }
+
     /* =========================
         BUTTONS
     ========================= */

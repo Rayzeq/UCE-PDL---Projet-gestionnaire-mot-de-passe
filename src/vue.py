@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget, QGridLayout, QFrame
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMainWindow, QHBoxLayout, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget, QGridLayout, QFrame
 from stylesheet import StyleSheet
 
 
@@ -22,18 +23,96 @@ class Vue(QMainWindow):
 
     def set_welcome_page(self):
         self.login_page = QWidget()
-        layout = QVBoxLayout(self.login_page)
+        self.login_page.setObjectName("welcomePage")
 
-        layout.addWidget(QLabel("Page d'accueil"))
+        # Layout principal : centre verticalement et horizontalement le contenu
+        main_layout = QVBoxLayout(self.login_page)
+        main_layout.setContentsMargins(32, 32, 32, 32)
+        main_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        main_layout.setSpacing(0)
+
+        # Conteneur central
+        card = QFrame()
+        card.setObjectName("welcomeCard")
+        card.setMaximumWidth(420)
+
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(36, 40, 36, 36)
+        card_layout.setSpacing(0)
+
+        # Titre principal
+        title = QLabel("Bon retour parmi nous")
+        title.setObjectName("welcomeTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setWordWrap(True)
+
+        card_layout.addWidget(title)
+        card_layout.addSpacing(8)
+
+        # Sous-titre
+        subtitle = QLabel(
+            "Déverrouillez votre espace pour continuer."
+        )
+        subtitle.setObjectName("welcomeSubtitle")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        subtitle.setWordWrap(True)
+
+        card_layout.addWidget(subtitle)
+        card_layout.addSpacing(32)
+
+        # Libellé du champ
+        password_label = QLabel("Mot de passe")
+        password_label.setObjectName("fieldLabel")
+
+        card_layout.addWidget(password_label)
+        card_layout.addSpacing(8)
+
+        # Champ de saisie
         self.password = QLineEdit()
+        self.password.setObjectName("passwordInput")
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.password.setPlaceholderText("Mot de passe")
-        self.error_label = QLabel()
-        self.submit_button = QPushButton("Déverrouiller")
+        self.password.setPlaceholderText("Saisissez votre mot de passe")
+        self.password.setMinimumHeight(46)
+        self.password.setClearButtonEnabled(True)
 
-        layout.addWidget(self.password)
-        layout.addWidget(self.error_label)
-        layout.addWidget(self.submit_button)
+        card_layout.addWidget(self.password)
+        card_layout.addSpacing(12)
+
+        # Bouton principal
+        self.submit_button = QPushButton("Déverrouiller")
+        self.submit_button.setObjectName("unlockButton")
+        self.submit_button.setMinimumHeight(46)
+        self.submit_button.setCursor(
+            Qt.CursorShape.PointingHandCursor
+        )
+        self.submit_button.setDefault(True)
+
+        card_layout.addWidget(self.submit_button)
+        card_layout.addSpacing(20)
+
+        # Message d'erreur
+        self.error_label = QLabel()
+        self.error_label.setObjectName("errorLabel")
+        self.error_label.setWordWrap(True)
+        self.error_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.error_label.hide()
+        self.password.textChanged.connect(self.error_label.hide)
+
+        card_layout.addWidget(self.error_label)
+        card_layout.addSpacing(16)
+
+        # La carte reste centrée et ne s'étire pas sur toute la fenêtre
+        card_wrapper = QHBoxLayout()
+        card_wrapper.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        card_wrapper.addWidget(card)
+
+        main_layout.addLayout(card_wrapper)
+
+        # Entrée clavier = clic sur le bouton
+        self.password.returnPressed.connect(
+            self.submit_button.click
+        )
+
 
     def set_main_page(self):
         self.main_page = QWidget()

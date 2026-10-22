@@ -16,12 +16,14 @@ class Controleur:
             value = password.text()
 
             if not value:
-                error_label.setText("Saisissez votre mot de passe.")
+                error_label.setText("Erreur : veuillez saisir votre mot de passe.")
+                error_label.show()
             elif self.modele.storage.check_password(value):
                 password.clear()
                 self.vue.display(1) #main page
             else:
-                error_label.setText("Mot de passe incorrect.")
+                error_label.setText("Erreur : mot de passe incorrect.")
+                error_label.show()
                 password.clear()
 
         submit_button.clicked.connect(unlock)
