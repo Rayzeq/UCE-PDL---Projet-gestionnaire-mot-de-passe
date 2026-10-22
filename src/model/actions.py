@@ -2,6 +2,24 @@ import json
 
 from model import storage
 
+MIN_MASTER_PASSWORD_LENGTH = 4
+
+
+def create_master_password(password: str, confirmation: str):
+    if storage.has_password():
+        raise ValueError("Un mot de passe principal existe déjà.")
+
+    _check_new_master_password(password, confirmation)
+    storage.set_password(password)
+
+
+def _check_new_master_password(password: str, confirmation: str):
+    if len(password) < MIN_MASTER_PASSWORD_LENGTH:
+        raise ValueError(
+            f"Le mot de passe doit contenir au moins {MIN_MASTER_PASSWORD_LENGTH} caractères."
+        )
+    if password != confirmation:
+        raise ValueError("Les mots de passe ne correspondent pas.")
 
 def add_password(master_password: str, site: str, username: str, password: str):
     if not site or not username or not password:

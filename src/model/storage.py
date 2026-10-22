@@ -39,6 +39,8 @@ def set_password(password: str) -> None:
     PASSWORD_PATH.write_bytes(salt + b"\n" + m.digest())
     STORAGE_PATH.unlink(missing_ok=True)
 
+def has_password() -> bool:
+    return PASSWORD_PATH.exists()
 
 def check_password(password: str) -> bool:
     try:
