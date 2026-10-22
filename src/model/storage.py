@@ -22,6 +22,7 @@ class WrongPasswordError(Exception):
 
 
 class PasswordEntry(TypedDict):
+    name: str
     site: str
     username: str
     password: str

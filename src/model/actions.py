@@ -21,13 +21,22 @@ def _check_new_master_password(password: str, confirmation: str):
     if password != confirmation:
         raise ValueError("Les mots de passe ne correspondent pas.")
 
-def add_password(master_password: str, site: str, username: str, password: str):
+def add_password(
+    master_password: str,
+    name: str,
+    site: str,
+    username: str,
+    password: str,
+):
     if not site or not username or not password:
         raise ValueError("Tous les champs sont obligatoires.")
 
     entries = storage.load(master_password)
-    entries.append({"site": site, "username": username, "password": password})
-    storage.save(entries, master_password)
+
+    new_entry = {"name": name, "site": site, "username": username, "password": password}
+    if new_entry not in entries:
+        entries.append(new_entry)
+        storage.save(entries, master_password)
 
 
 def import_json(master_password: str, file_path):
@@ -36,6 +45,7 @@ def import_json(master_password: str, file_path):
     for item in data:
         add_password(
             master_password,
+            item.get("name"),
             item.get("site"),
             item.get("username"),
             item.get("password"),

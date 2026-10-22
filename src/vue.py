@@ -1,11 +1,31 @@
+from typing import TYPE_CHECKING
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMainWindow, QHBoxLayout, QVBoxLayout, QLabel, QLineEdit, QPushButton, QWidget, QStackedWidget, QGridLayout, QFrame, QDialog
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+    QDialog
+)
+
 from stylesheet import StyleSheet
+
+if TYPE_CHECKING:
+    from model.storage import PasswordEntry
 
 
 class Vue(QMainWindow):
     def __init__(self):
-            super().__init__()
+            super().__init__)
             self.setWindowTitle("Gestionnaire de mots de passe")
             self.resize(1280, 720)
             self.setStyleSheet(StyleSheet.MAIN)
@@ -120,22 +140,32 @@ class Vue(QMainWindow):
 
         settings_button = QPushButton("Paramètres")
         sidebar_layout.addWidget(settings_button)
+
         self.ask_add_new_mdp_button = QPushButton("Ajouter un mot de passe")
         sidebar_layout.addWidget(self.ask_add_new_mdp_button)
+
+        button = QPushButton("Importer des mots de passe")
+        button.clicked.connect(self.prompt_import)
+        sidebar_layout.addWidget(button)
+
         logout_button = QPushButton("Se déconnecter")
         sidebar_layout.addWidget(logout_button)
 
         sidebar_layout.addStretch()
 
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
+        # Zone de contenu droite
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_area.setMinimumSize(0, 0)
 
-        content_layout.addWidget(QLabel("Bienvenue"))
-        content_layout.addWidget(QLabel("Votre coffre-fort est déverrouillé."))
-        content_layout.addStretch()
+        content = QWidget()
+        scroll_area.setWidget(content)
+
+        self.password_list_layout = QVBoxLayout(content)
 
         grid.addWidget(sidebar, 0, 0)
-        grid.addWidget(content, 0, 1)
+        grid.addWidget(scroll_area, 0, 1)
 
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 4)
@@ -194,6 +224,37 @@ class Vue(QMainWindow):
         layout.addWidget(self.add_new_mdp_password_input)
         layout.addWidget(self.add_new_mdp_error_label)
         layout.addLayout(buttons_layout)
+
+    def refresh_passwords(self):
+        while (child := self.password_list_layout.takeAt(0)) is not None:
+            if (widget := child.widget()) is not None:
+                widget.deleteLater()
+
+        for password in self.controleur.get_passwords():
+            self.password_list_layout.addWidget(self.make_password_row(password))
+        self.password_list_layout.addStretch()
+
+    def make_password_row(self, password: PasswordEntry) -> QWidget:
+        row = QFrame()
+        row.setObjectName("card")
+
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(16, 12, 16, 12)
+        row_layout.addWidget(QLabel(password["name"]))
+        row_layout.addStretch()
+        return row
+
+    def prompt_import(self):
+        filename, _ = QFileDialog.getOpenFileName(
+            self,
+            "Sélectionner le fichier de mots de passe",
+            "",
+            "Fichiers JSON (*.json);;Tous les fichiers (*)",
+        )
+
+        if filename:
+            self.controleur.import_passwords(filename)
+            self.refresh_passwords()
 
     def set_create_password_page(self):
         self.create_password_page = QWidget()
@@ -272,6 +333,7 @@ class Vue(QMainWindow):
                 self.pages.setCurrentWidget(self.login_page)
             case 1: #main page
                 self.pages.setCurrentWidget(self.main_page)
+                self.refresh_passwords()
             case 2:
                 print("67")
                 self.display_add_new_pwd_sub_page()

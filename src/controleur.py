@@ -1,7 +1,14 @@
+from typing import TYPE_CHECKING
+
 from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton
+
+if TYPE_CHECKING:
+    from model.storage import PasswordEntry
 
 
 class Controleur:
+    password: str
+
     def __init__(self, modele, vue):
         self.modele = modele
         self.vue = vue
@@ -15,6 +22,7 @@ class Controleur:
                 login_error_label.show()
             elif self.modele.storage.check_password(value):
                 login_password.clear()
+                self.password = value
                 self.vue.display(1) #main page
             else:
                 login_error_label.setText("Erreur : mot de passe incorrect.")
@@ -42,6 +50,12 @@ class Controleur:
                 self.vue.display(2)
 
         add_new_mdp_submit_button.clicked.connect(add_new_pwd)
+
+    def get_passwords(self) -> list[PasswordEntry]:
+        return self.modele.storage.load(self.password)
+
+    def import_passwords(self, path: str):
+        self.modele.actions.import_json(self.password, path)
 
     def show_first_page(self):
         if self.modele.storage.has_password():
