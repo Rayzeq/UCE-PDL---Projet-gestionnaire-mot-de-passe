@@ -23,7 +23,7 @@ def main():
     controleur.ask_add_new_password(vue.ask_to_add_new_mdp())
 
     add_new_mdp_name_input, add_new_mdp_url_input, add_new_mdp_username_input, add_new_mdp_password_input, add_new_mdp_error_label, add_new_mdp_cancel_button, add_new_mdp_submit_button = vue.add_new_mdp()
-    controleur.add_new_password(add_new_mdp_name_input, add_new_mdp_url_input, add_new_mdp_username_input, add_new_mdp_password_input, add_new_mdp_error_label, add_new_mdp_cancel_button, add_new_mdp_submit_button)
+    controleur.add_new_password(login_password, add_new_mdp_name_input, add_new_mdp_url_input, add_new_mdp_username_input, add_new_mdp_password_input, add_new_mdp_error_label, add_new_mdp_cancel_button, add_new_mdp_submit_button)
 
     controleur.show_first_page()
 

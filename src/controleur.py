@@ -37,7 +37,8 @@ class Controleur:
 
         ask_add_new_pwd_button.clicked.connect(ask_add_new_pwd)
 
-    def add_new_password(self, add_new_mdp_name_input, add_new_mdp_url_input, add_new_mdp_username_input, add_new_mdp_password_input, add_new_mdp_error_label, add_new_mdp_cancel_button, add_new_mdp_submit_button):
+    def add_new_password(self, login_password, add_new_mdp_name_input, add_new_mdp_url_input, add_new_mdp_username_input, add_new_mdp_password_input, add_new_mdp_error_label, add_new_mdp_cancel_button, add_new_mdp_submit_button):
+        """""
         def add_new_pwd():
             value = add_new_mdp_password_input.text()
 
@@ -45,10 +46,20 @@ class Controleur:
                 add_new_mdp_error_label.setText("Erreur : veuillez saisir votre mot de passe.")
                 add_new_mdp_error_label.show()
             else:
-                self.modele.actions.add_password()
                 self.vue.display(2)
+        """""
 
-        add_new_mdp_submit_button.clicked.connect(add_new_pwd)
+        print(login_password, login_password.text())
+
+        add_new_mdp_submit_button.clicked.connect(
+            lambda: self.modele.actions.add_password(
+                login_password.text(),
+                add_new_mdp_name_input.text(),
+                add_new_mdp_url_input.text(),
+                add_new_mdp_username_input.text(),
+                add_new_mdp_password_input.text()
+            )
+        )
 
     def get_passwords(self) -> list[PasswordEntry]:
         return self.modele.storage.load(self.password)

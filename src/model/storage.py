@@ -32,7 +32,7 @@ def set_password(password: str) -> None:
     try:
         salt = PASSWORD_PATH.read_bytes().split(b"\n", maxsplit=1)[0]
     except FileNotFoundError:
-        salt = random.randbytes(16)  # noqa: S311
+        salt = random.randbytes(16)
 
     m = hashlib.sha256()
     m.update(password.encode())

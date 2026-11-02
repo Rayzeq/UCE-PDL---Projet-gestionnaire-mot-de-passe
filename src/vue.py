@@ -47,7 +47,7 @@ class Vue(QMainWindow):
 
         self.set_login_page()
         self.set_main_page()
-        self.display_add_new_pwd_sub_page()
+        self.set_add_new_pwd_sub_page()
         self.set_create_password_page()
         self.set_change_master_password_dialog()
 
