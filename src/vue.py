@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -21,6 +22,18 @@ from stylesheet import StyleSheet
 
 if TYPE_CHECKING:
     from model.storage import PasswordEntry
+
+
+class PasswordRow(QFrame):
+    double_clicked = Signal()
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.double_clicked.emit()
+            event.accept()
+            return
+
+        super().mouseDoubleClickEvent(event)
 
 
 class Vue(QMainWindow):
@@ -235,14 +248,97 @@ class Vue(QMainWindow):
         self.password_list_layout.addStretch()
 
     def make_password_row(self, password: PasswordEntry) -> QWidget:
-        row = QFrame()
+        row = PasswordRow()
         row.setObjectName("card")
+        row.setCursor(Qt.CursorShape.PointingHandCursor)
+        row.setToolTip("Double-cliquez pour voir les détails.")
 
         row_layout = QHBoxLayout(row)
         row_layout.setContentsMargins(16, 12, 16, 12)
-        row_layout.addWidget(QLabel(password["name"]))
+
+        name_label = QLabel(password["name"])
+        name_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents,
+        )
+        row_layout.addWidget(name_label)
         row_layout.addStretch()
+
+        row.double_clicked.connect(
+            lambda entry=password: self.show_password_details(entry),
+        )
         return row
+
+    def show_password_details(self, password: PasswordEntry):
+        dialog = QDialog(self)
+        dialog.setObjectName("passwordDetailsDialog")
+        dialog.setWindowTitle("Détails du mot de passe")
+        dialog.setModal(True)
+        dialog.setMinimumWidth(480)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(10)
+
+        title = QLabel(password["name"])
+        title.setObjectName("title")
+        layout.addWidget(title)
+        layout.addSpacing(8)
+
+        self._add_detail_field(layout, "Site", password["site"])
+        self._add_detail_field(
+            layout,
+            "Nom d'utilisateur",
+            password["username"],
+        )
+        password_input = self._add_detail_field(
+            layout,
+            "Mot de passe",
+            password["password"],
+            password=True,
+        )
+
+        show_password_checkbox = QCheckBox("Afficher le mot de passe")
+        show_password_checkbox.toggled.connect(
+            lambda checked: password_input.setEchoMode(
+                QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password,
+            ),
+        )
+        layout.addWidget(show_password_checkbox)
+        layout.addSpacing(8)
+
+        close_button = QPushButton("Fermer")
+        close_button.setObjectName("primary")
+        close_button.clicked.connect(dialog.accept)
+
+        buttons_layout = QHBoxLayout()
+        buttons_layout.addStretch()
+        buttons_layout.addWidget(close_button)
+        layout.addLayout(buttons_layout)
+
+        self.password_details_dialog = dialog
+        dialog.finished.connect(dialog.deleteLater)
+        dialog.open()
+
+    def _add_detail_field(
+        self,
+        layout: QVBoxLayout,
+        label_text: str,
+        value: str,
+        *,
+        password: bool = False,
+    ) -> QLineEdit:
+        label = QLabel(label_text)
+        label.setObjectName("fieldLabel")
+
+        field = QLineEdit(value)
+        field.setReadOnly(True)
+        field.setCursorPosition(0)
+        if password:
+            field.setEchoMode(QLineEdit.EchoMode.Password)
+
+        layout.addWidget(label)
+        layout.addWidget(field)
+        return field
 
     def prompt_import(self):
         filename, _ = QFileDialog.getOpenFileName(
@@ -282,7 +378,7 @@ class Vue(QMainWindow):
 
         self.new_password = self._password_field("Mot de passe principal")
         self.new_password_confirmation = self._password_field(
-            "Confirmer le mot de passe"
+            "Confirmer le mot de passe",
         )
 
         self.create_button = QPushButton("Créer le coffre-fort")
