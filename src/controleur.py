@@ -69,8 +69,8 @@ class Controleur:
     def get_passwords(self) -> list[PasswordEntry]:
         return self.modele.storage.load(self.password)
 
-    def edit_password(self, old_entry: PasswordEntry, site: str, username: str, password: str):
-        self.modele.actions.edit_password(self.password, old_entry, site, username, password)
+    def edit_password(self, old_entry: PasswordEntry, name: str, site: str, username: str, password: str):
+        self.modele.actions.edit_password(self.password, old_entry, name, site, username, password)
 
     def import_passwords(self, path: str):
         self.modele.actions.import_json(self.password, path)

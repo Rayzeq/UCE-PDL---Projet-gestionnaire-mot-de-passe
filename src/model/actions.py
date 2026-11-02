@@ -55,6 +55,7 @@ def add_password(
 def edit_password(
     master_password: str,
     old_entry: storage.PasswordEntry,
+    name: str,
     site: str,
     username: str,
     password: str,
@@ -64,9 +65,9 @@ def edit_password(
 
     entries = storage.load(master_password)
 
-    # On remplace l'ancienne entrée à la même place, le nom ne change pas
+    # On remplace l'ancienne entrée à la même place
     index = entries.index(old_entry)
-    entries[index] = {"name": old_entry["name"], "site": site, "username": username, "password": password}
+    entries[index] = {"name": name, "site": site, "username": username, "password": password}
     storage.save(entries, master_password)
 
 

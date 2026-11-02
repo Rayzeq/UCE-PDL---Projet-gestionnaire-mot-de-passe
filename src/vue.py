@@ -354,7 +354,16 @@ class Vue(QMainWindow):
         username_input: QLineEdit,
         password_input: QLineEdit,
     ):
-        fields = (site_input, username_input, password_input)
+        # Champ "Titre", caché tant qu'on n'a pas cliqué sur Modifier
+        name_label = QLabel("Titre")
+        name_label.setObjectName("fieldLabel")
+        name_label.hide()
+        name_input = QLineEdit(password["name"])
+        name_input.hide()
+        layout.insertWidget(1, name_label)
+        layout.insertWidget(2, name_input)
+
+        fields = (name_input, site_input, username_input, password_input)
 
         error_label = QLabel()
         error_label.setObjectName("errorLabel")
@@ -369,15 +378,28 @@ class Vue(QMainWindow):
         save_button.hide()
 
         def start_editing():
+            name_label.show()
+            name_input.show()
             for field in fields:
                 field.setReadOnly(False)
+                # Entrée dans un champ enregistre, comme sur le bouton
+                field.returnPressed.connect(save)
             edit_button.hide()
             save_button.show()
 
         def save():
+            # Si le champ affiche encore les faux points, on garde le vrai mot de passe
+            new_password = password_input.text()
+            if new_password == password_input.masked_password:
+                new_password = password_input.real_password
+
             try:
                 self.controleur.edit_password(
-                    password, site_input.text(), username_input.text(), password_input.text(),
+                    password,
+                    name_input.text(),
+                    site_input.text(),
+                    username_input.text(),
+                    new_password,
                 )
             except ValueError as error:
                 error_label.setText("Erreur : " + str(error))
