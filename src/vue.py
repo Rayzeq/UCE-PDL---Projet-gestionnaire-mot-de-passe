@@ -296,14 +296,8 @@ class Vue(QMainWindow):
         layout.addWidget(title)
         layout.addSpacing(8)
 
-        self._add_detail_field(layout, "Site", password["site"])
-
-        self._add_detail_field(
-            layout,
-            "Nom d'utilisateur",
-            password["username"],
-        )
-
+        site_input = self._add_detail_field(layout, "Site", password["site"])
+        username_input = self._add_detail_field(layout, "Nom d'utilisateur", password["username"],)
         password_input = self._add_detail_field(
             layout,
             "Mot de passe",
