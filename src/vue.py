@@ -1,3 +1,5 @@
+import random
+
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, Signal
@@ -211,6 +213,13 @@ class Vue(QMainWindow):
         )
         self.add_new_mdp_password_input.setPlaceholderText("Mot de passe")
 
+        show_password_checkbox = QCheckBox("Afficher le mot de passe")
+        show_password_checkbox.toggled.connect(
+            lambda checked: self.add_new_mdp_password_input.setEchoMode(
+                QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password,
+            ),
+        )
+
         self.add_new_mdp_error_label = QLabel()
         self.add_new_mdp_error_label.setObjectName("errorLabel")
         self.add_new_mdp_error_label.hide()
@@ -234,6 +243,7 @@ class Vue(QMainWindow):
         layout.addWidget(self.add_new_mdp_url_input)
         layout.addWidget(self.add_new_mdp_username_input)
         layout.addWidget(self.add_new_mdp_password_input)
+        layout.addWidget(show_password_checkbox)
         layout.addWidget(self.add_new_mdp_error_label)
         layout.addLayout(buttons_layout)
 
@@ -286,12 +296,14 @@ class Vue(QMainWindow):
         layout.addWidget(title)
         layout.addSpacing(8)
 
-        site_input = self._add_detail_field(layout, "Site", password["site"])
-        username_input = self._add_detail_field(
+        self._add_detail_field(layout, "Site", password["site"])
+
+        self._add_detail_field(
             layout,
             "Nom d'utilisateur",
             password["username"],
         )
+
         password_input = self._add_detail_field(
             layout,
             "Mot de passe",
@@ -300,11 +312,24 @@ class Vue(QMainWindow):
         )
 
         show_password_checkbox = QCheckBox("Afficher le mot de passe")
-        show_password_checkbox.toggled.connect(
-            lambda checked: password_input.setEchoMode(
-                QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password,
-            ),
-        )
+
+        def toggle_password(checked):
+            if checked:
+                password_input.setText(password_input.real_password)
+            else:
+                possible_lengths = [
+                    n for n in range(8, 21)
+                    if n != len(password_input.real_password)
+                ]
+
+                display_length = random.choice(possible_lengths)
+                password_input.masked_password = "●" * display_length
+                password_input.setText(password_input.masked_password)
+
+            password_input.setCursorPosition(0)
+
+        show_password_checkbox.toggled.connect(toggle_password)
+
         layout.addWidget(show_password_checkbox)
         layout.addSpacing(8)
 
@@ -319,6 +344,7 @@ class Vue(QMainWindow):
         buttons_layout = QHBoxLayout()
         buttons_layout.addStretch()
         buttons_layout.addWidget(close_button)
+
         layout.addLayout(buttons_layout)
 
         self.password_details_dialog = dialog
@@ -386,17 +412,31 @@ class Vue(QMainWindow):
         *,
         password: bool = False,
     ) -> QLineEdit:
+
         label = QLabel(label_text)
         label.setObjectName("fieldLabel")
 
         field = QLineEdit(value)
         field.setReadOnly(True)
         field.setCursorPosition(0)
+
         if password:
-            field.setEchoMode(QLineEdit.EchoMode.Password)
+            field.setEchoMode(QLineEdit.EchoMode.Normal)
+
+            possible_lengths = [
+                n for n in range(8, 21)
+                if n != len(value)
+            ]
+
+            display_length = random.choice(possible_lengths)
+            field.real_password = value
+            field.masked_password = "●" * display_length
+
+            field.setText(field.masked_password)
 
         layout.addWidget(label)
         layout.addWidget(field)
+
         return field
 
     def prompt_import(self):
