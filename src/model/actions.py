@@ -52,6 +52,24 @@ def add_password(
         storage.save(entries, master_password)
 
 
+def edit_password(
+    master_password: str,
+    old_entry: storage.PasswordEntry,
+    site: str,
+    username: str,
+    password: str,
+):
+    if not site or not username or not password:
+        raise ValueError("Tous les champs sont obligatoires.")
+
+    entries = storage.load(master_password)
+
+    # On remplace l'ancienne entrée à la même place, le nom ne change pas
+    index = entries.index(old_entry)
+    entries[index] = {"name": old_entry["name"], "site": site, "username": username, "password": password}
+    storage.save(entries, master_password)
+
+
 def import_json(master_password: str, file_path):
     with open(file_path, encoding="utf-8") as f:
         data = json.load(f)

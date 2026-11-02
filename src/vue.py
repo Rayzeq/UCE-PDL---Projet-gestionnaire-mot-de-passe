@@ -286,8 +286,8 @@ class Vue(QMainWindow):
         layout.addWidget(title)
         layout.addSpacing(8)
 
-        self._add_detail_field(layout, "Site", password["site"])
-        self._add_detail_field(
+        site_input = self._add_detail_field(layout, "Site", password["site"])
+        username_input = self._add_detail_field(
             layout,
             "Nom d'utilisateur",
             password["username"],
@@ -308,6 +308,10 @@ class Vue(QMainWindow):
         layout.addWidget(show_password_checkbox)
         layout.addSpacing(8)
 
+        self._add_edit_controls(
+            dialog, layout, password, site_input, username_input, password_input,
+        )
+
         close_button = QPushButton("Fermer")
         close_button.setObjectName("primary")
         close_button.clicked.connect(dialog.accept)
@@ -320,6 +324,59 @@ class Vue(QMainWindow):
         self.password_details_dialog = dialog
         dialog.finished.connect(dialog.deleteLater)
         dialog.open()
+
+    def _add_edit_controls(
+        self,
+        dialog: QDialog,
+        layout: QVBoxLayout,
+        password: PasswordEntry,
+        site_input: QLineEdit,
+        username_input: QLineEdit,
+        password_input: QLineEdit,
+    ):
+        fields = (site_input, username_input, password_input)
+
+        error_label = QLabel()
+        error_label.setObjectName("errorLabel")
+        error_label.setWordWrap(True)
+        error_label.hide()
+
+        edit_button = QPushButton("Modifier")
+        edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        save_button = QPushButton("Enregistrer")
+        save_button.setObjectName("unlockButton")
+        save_button.hide()
+
+        def start_editing():
+            for field in fields:
+                field.setReadOnly(False)
+            edit_button.hide()
+            save_button.show()
+
+        def save():
+            try:
+                self.controleur.edit_password(
+                    password, site_input.text(), username_input.text(), password_input.text(),
+                )
+            except ValueError as error:
+                error_label.setText("Erreur : " + str(error))
+                error_label.show()
+                return
+
+            dialog.accept()
+            self.refresh_passwords()
+
+        edit_button.clicked.connect(start_editing)
+        save_button.clicked.connect(save)
+
+        edit_layout = QHBoxLayout()
+        edit_layout.addWidget(edit_button)
+        edit_layout.addWidget(save_button)
+        edit_layout.addStretch()
+
+        layout.addWidget(error_label)
+        layout.addLayout(edit_layout)
 
     def _add_detail_field(
         self,
