@@ -21,6 +21,19 @@ def _check_new_master_password(password: str, confirmation: str):
     if password != confirmation:
         raise ValueError("Les mots de passe ne correspondent pas.")
 
+
+def change_master_password(old_password: str, new_password: str, confirmation: str):
+    if not storage.check_password(old_password):
+        raise ValueError("L'ancien mot de passe est incorrect.")
+
+    _check_new_master_password(new_password, confirmation)
+
+    # set_password efface le coffre : on récupère les entrées avant de changer
+    entries = storage.load(old_password)
+    storage.set_password(new_password)
+    storage.save(entries, new_password)
+
+
 def add_password(
     master_password: str,
     name: str,

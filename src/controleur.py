@@ -83,3 +83,30 @@ class Controleur:
 
         submit_button.clicked.connect(create)
         confirmation.returnPressed.connect(create)
+
+    def connect_change_master_password(
+        self,
+        settings_button: QPushButton,
+        old_password: QLineEdit,
+        new_password: QLineEdit,
+        confirmation: QLineEdit,
+        error_label: QLabel,
+        submit_button: QPushButton,
+    ):
+        def change():
+            try:
+                self.modele.actions.change_master_password(
+                    old_password.text(), new_password.text(), confirmation.text()
+                )
+            except ValueError as error:
+                error_label.setText("Erreur : " + str(error))
+                error_label.show()
+                return
+
+            # On garde le nouveau mot de passe, sinon la liste ne peut plus être déchiffrée
+            self.password = new_password.text()
+            self.vue.change_master_password_dialog.accept()
+
+        settings_button.clicked.connect(self.vue.show_change_master_password_dialog)
+        submit_button.clicked.connect(change)
+        confirmation.returnPressed.connect(change)

@@ -37,6 +37,7 @@ class Vue(QMainWindow):
         self.set_main_page()
         self.display_add_new_pwd_sub_page()
         self.set_create_password_page()
+        self.set_change_master_password_dialog()
 
         self.pages.addWidget(self.login_page)
         self.pages.addWidget(self.main_page)
@@ -137,8 +138,8 @@ class Vue(QMainWindow):
         sidebar.setObjectName("sidebar")
         sidebar_layout = QVBoxLayout(sidebar)
 
-        settings_button = QPushButton("Paramètres")
-        sidebar_layout.addWidget(settings_button)
+        self.settings_button = QPushButton("Paramètres")
+        sidebar_layout.addWidget(self.settings_button)
 
         self.ask_add_new_mdp_button = QPushButton("Ajouter un mot de passe")
         sidebar_layout.addWidget(self.ask_add_new_mdp_button)
@@ -315,6 +316,53 @@ class Vue(QMainWindow):
         field.setMinimumHeight(46)
         return field
 
+    def set_change_master_password_dialog(self):
+        self.change_master_password_dialog = QDialog(self)
+        dialog = self.change_master_password_dialog
+        dialog.setWindowTitle("Changer le mot de passe principal")
+        dialog.setFixedSize(420, 360)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(36, 36, 36, 36)
+        layout.setSpacing(12)
+
+        self.old_master_password = self._password_field("Ancien mot de passe")
+        self.changed_master_password = self._password_field("Nouveau mot de passe")
+        self.changed_master_password_confirmation = self._password_field(
+            "Confirmer le nouveau mot de passe",
+        )
+
+        self.change_master_password_error_label = QLabel()
+        self.change_master_password_error_label.setObjectName("errorLabel")
+        self.change_master_password_error_label.setWordWrap(True)
+        self.change_master_password_error_label.hide()
+
+        # Pas de dialog.accept ici : le contrôleur ferme la fenêtre si le changement réussit
+        self.change_master_password_button = QPushButton("Changer")
+        self.change_master_password_button.setObjectName("unlockButton")
+        self.change_master_password_button.setMinimumHeight(46)
+
+        cancel_button = QPushButton("Annuler")
+        cancel_button.clicked.connect(dialog.reject)
+
+        buttons_layout = QHBoxLayout()
+        buttons_layout.addWidget(cancel_button)
+        buttons_layout.addWidget(self.change_master_password_button)
+
+        layout.addWidget(self.old_master_password)
+        layout.addWidget(self.changed_master_password)
+        layout.addWidget(self.changed_master_password_confirmation)
+        layout.addWidget(self.change_master_password_error_label)
+        layout.addStretch()
+        layout.addLayout(buttons_layout)
+
+    def show_change_master_password_dialog(self):
+        self.old_master_password.clear()
+        self.changed_master_password.clear()
+        self.changed_master_password_confirmation.clear()
+        self.change_master_password_error_label.hide()
+        self.change_master_password_dialog.exec()
+
     def ask_master_password(self):
         return self.login_password, self.login_error_label, self.login_button
 
@@ -330,6 +378,16 @@ class Vue(QMainWindow):
             self.add_new_mdp_error_label,
             self.add_new_mdp_cancel_button,
             self.add_new_mdp_submit_button,
+        )
+
+    def ask_change_master_password(self):
+        return (
+            self.settings_button,
+            self.old_master_password,
+            self.changed_master_password,
+            self.changed_master_password_confirmation,
+            self.change_master_password_error_label,
+            self.change_master_password_button,
         )
 
     def ask_new_master_password(self):
