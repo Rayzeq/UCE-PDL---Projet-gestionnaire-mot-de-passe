@@ -20,8 +20,7 @@ from PySide6.QtWidgets import (
 
 from stylesheet import StyleSheet
 
-if TYPE_CHECKING:
-    from model.storage import PasswordEntry
+from model.storage import PasswordEntry
 
 
 class PasswordRow(QFrame):
@@ -183,12 +182,12 @@ class Vue(QMainWindow):
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 4)
 
-    def display_add_new_pwd_sub_page(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Ajouter un mot de passe")
-        dialog.setFixedSize(640, 480)
+    def set_add_new_pwd_sub_page(self):
+        self.dialog = QDialog(self)
+        self.dialog.setWindowTitle("Ajouter un mot de passe")
+        self.dialog.setFixedSize(640, 480)
 
-        layout = QVBoxLayout(dialog)
+        layout = QVBoxLayout(self.dialog)
         layout.setSpacing(10)
 
         self.add_new_mdp_name_input = QLineEdit()
@@ -222,10 +221,10 @@ class Vue(QMainWindow):
 
         self.add_new_mdp_submit_button = QPushButton("Enregistrer")
         self.add_new_mdp_submit_button.setObjectName("unlockButton")
-        self.add_new_mdp_submit_button.clicked.connect(dialog.accept)
+        self.add_new_mdp_submit_button.clicked.connect(self.dialog.accept)
 
         self.add_new_mdp_cancel_button = QPushButton("Annuler")
-        self.add_new_mdp_cancel_button.clicked.connect(dialog.reject)
+        self.add_new_mdp_cancel_button.clicked.connect(self.dialog.reject)
 
         buttons_layout = QHBoxLayout()
         buttons_layout.addWidget(self.add_new_mdp_cancel_button)
@@ -237,6 +236,9 @@ class Vue(QMainWindow):
         layout.addWidget(self.add_new_mdp_password_input)
         layout.addWidget(self.add_new_mdp_error_label)
         layout.addLayout(buttons_layout)
+
+    def display_add_new_pwd_sub_page(self):
+            self.dialog.exec()
 
     def refresh_passwords(self):
         while (child := self.password_list_layout.takeAt(0)) is not None:
@@ -502,7 +504,6 @@ class Vue(QMainWindow):
                 self.pages.setCurrentWidget(self.main_page)
                 self.refresh_passwords()
             case 2:
-                print("67")
                 self.display_add_new_pwd_sub_page()
             case 3:  # create master password page
                 self.pages.setCurrentWidget(self.create_password_page)

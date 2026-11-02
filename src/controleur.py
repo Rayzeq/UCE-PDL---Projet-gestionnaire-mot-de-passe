@@ -2,8 +2,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton
 
-if TYPE_CHECKING:
-    from model.storage import PasswordEntry
+from model.storage import PasswordEntry
 
 
 class Controleur:
