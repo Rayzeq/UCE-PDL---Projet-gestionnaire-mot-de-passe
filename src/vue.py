@@ -38,6 +38,12 @@ class PasswordRow(QFrame):
         self.selected = False
         self.setProperty("selected", False)
 
+        self.shortcut_ctrl_c = QShortcut(QKeySequence("Ctrl+C"), self)
+        self.shortcut_ctrl_c.activated.connect(lambda: self.copy_temporarily(self.password["password"]))
+
+        self.shortcut_ctrl_l = QShortcut(QKeySequence("Ctrl+L"), self)
+        self.shortcut_ctrl_l.activated.connect(lambda: self.copy_temporarily(self.password["username"]))
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
@@ -63,14 +69,6 @@ class PasswordRow(QFrame):
         self.style().unpolish(self)
         self.style().polish(self)
         self.update()
-
-    def copy_temporarily(self):
-        clipboard = QApplication.clipboard()
-        clipboard.setText(self.password.password)
-        QTimer.singleShot(30 * 1000, self, lambda: self.clear_clipboard(clipboard))
-
-    def clear_clipboard(self, clipboard: QClipboard):
-        clipboard.clear(QClipboard.Mode.Clipboard)
 
 
 class Vue(QMainWindow):
@@ -330,32 +328,50 @@ class Vue(QMainWindow):
         row_layout.addWidget(name_label)
         row_layout.addStretch()
 
-        script_dir = os.path.dirname(os.path.abspath("../icons"))
-        # Path to the icon file
-        icon_path = os.path.join(script_dir, "icone_copie_mdp.png")
-        icon = QIcon(icon_path)
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+
+        icon_pwd_path = os.path.abspath(
+            os.path.join(current_dir, "../icons/copie_mdp.png")
+        )
+        icon_pwd = QIcon(icon_pwd_path)
+
+        if icon_pwd.isNull():
+            print(
+                f"ERREUR : Impossible de charger l'icône à l'emplacement :"
+                f" {icon_pwd_path}"
+            )
 
         cp_pwd_button = QPushButton("")
-        cp_pwd_button.setIcon(icon)
+        cp_pwd_button.setIcon(icon_pwd)
         cp_pwd_button.setIconSize(QSize(32, 32))
-
+        # Optionnel : forcer une taille minimale pour être sûr que le bouton s'affiche bien
+        cp_pwd_button.setFixedSize(40, 40)
+        cp_pwd_button.setToolTip("Cliquer pour copier le mot de passe")
         row_layout.addWidget(cp_pwd_button)
 
-        script_dir = os.path.dirname(os.path.abspath("../icons"))
-        # Path to the icon file
-        icon_path = os.path.join(script_dir, "icone_copie_identifiant.png")
-        icon = QIcon(icon_path)
+        icon_id_path = os.path.abspath(
+            os.path.join(current_dir, "../icons/copie_utilisateur.png")
+        )
+        icon_id = QIcon(icon_id_path)
+
+        if icon_id.isNull():
+            print(
+                f"ERREUR : Impossible de charger l'icône à l'emplacement :"
+                f" {icon_id_path}"
+            )
 
         cp_id_button = QPushButton("")
-        cp_id_button.setIcon(icon)
+        cp_id_button.setIcon(icon_id)
         cp_id_button.setIconSize(QSize(32, 32))
+        cp_id_button.setFixedSize(40, 40)
+        cp_id_button.setToolTip("Cliquer pour copier le nom d'utilisateur")
 
         row_layout.addWidget(cp_id_button)
 
         cp_pwd_button.clicked.connect(
-            lambda: self.copy_password(password["password"])
+            lambda: self.copy_temporarily(password["password"])
         )
-        cp_id_button.clicked.connect(lambda: self.copy_password(password["username"]))
+        cp_id_button.clicked.connect(lambda: self.copy_temporarily(password["username"]))
 
         row.clicked.connect(
             lambda entry=password: self.select_password(entry),
@@ -365,21 +381,13 @@ class Vue(QMainWindow):
         )
         return row
 
-    def copy_password(self, entry):
-        clipboard = QGuiApplication.clipboard()
-        clipboard.setText(entry)
+    def copy_temporarily(self, entry_to_copy):
+        clipboard = QApplication.clipboard()
+        clipboard.setText(entry_to_copy)
+        QTimer.singleShot(30000, self, lambda: self.clear_clipboard(clipboard))
 
-        # Planifie l'effacement après 30 000 ms (30 secondes)
-        QTimer.singleShot(
-            30000, lambda: self.clear_clipboard_if_matches(entry)
-        )
-
-    def clear_clipboard_if_matches(self, entry_to_clear):
-        clipboard = QGuiApplication.clipboard()
-
-        # On vérifie si le presse-papiers contient toujours notre mot de passe
-        if clipboard.text() == entry_to_clear:
-            clipboard.clear()
+    def clear_clipboard(self, clipboard: QClipboard):
+        clipboard.clear(QClipboard.Mode.Clipboard)
 
     def select_password(self, password: PasswordEntry | None):
         self.selected_password = password
