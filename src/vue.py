@@ -1,9 +1,8 @@
-import sys
 import os
 import random
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QClipboard, QKeySequence, QShortcut
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QClipboard, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -21,8 +20,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from PySide6.QtGui import QIcon, QGuiApplication
-from PySide6.QtCore import QSize, QTimer
 
 from model.storage import PasswordEntry
 from stylesheet import StyleSheet
@@ -95,16 +92,20 @@ class Vue(QMainWindow):
 
         self.shortcut_ctrl_c = QShortcut(QKeySequence("Ctrl+C"), self)
         self.shortcut_ctrl_c.activated.connect(
-            lambda: self.copy_temporarily(self.selected_password["password"])
-            if self.selected_password
-            else None
+            lambda: (
+                self.copy_temporarily(self.selected_password["password"])
+                if self.selected_password
+                else None
+            ),
         )
 
         self.shortcut_ctrl_l = QShortcut(QKeySequence("Ctrl+L"), self)
         self.shortcut_ctrl_l.activated.connect(
-            lambda: self.copy_temporarily(self.selected_password["username"])
-            if self.selected_password
-            else None
+            lambda: (
+                self.copy(self.selected_password["username"])
+                if self.selected_password
+                else None
+            ),
         )
 
     def set_login_page(self):
@@ -339,14 +340,14 @@ class Vue(QMainWindow):
         current_dir = os.path.dirname(os.path.abspath(__file__))
 
         icon_pwd_path = os.path.abspath(
-            os.path.join(current_dir, "../icons/copie_mdp.png")
+            os.path.join(current_dir, "../icons/copie_mdp.png"),
         )
         icon_pwd = QIcon(icon_pwd_path)
 
         if icon_pwd.isNull():
             print(
                 f"ERREUR : Impossible de charger l'icône à l'emplacement :"
-                f" {icon_pwd_path}"
+                f" {icon_pwd_path}",
             )
 
         cp_pwd_button = QPushButton("")
@@ -358,14 +359,14 @@ class Vue(QMainWindow):
         row_layout.addWidget(cp_pwd_button)
 
         icon_id_path = os.path.abspath(
-            os.path.join(current_dir, "../icons/copie_utilisateur.png")
+            os.path.join(current_dir, "../icons/copie_utilisateur.png"),
         )
         icon_id = QIcon(icon_id_path)
 
         if icon_id.isNull():
             print(
                 f"ERREUR : Impossible de charger l'icône à l'emplacement :"
-                f" {icon_id_path}"
+                f" {icon_id_path}",
             )
 
         cp_id_button = QPushButton("")
@@ -377,9 +378,9 @@ class Vue(QMainWindow):
         row_layout.addWidget(cp_id_button)
 
         cp_pwd_button.clicked.connect(
-            lambda: self.copy_temporarily(password["password"])
+            lambda: self.copy_temporarily(password["password"]),
         )
-        cp_id_button.clicked.connect(lambda: self.copy_temporarily(password["username"]))
+        cp_id_button.clicked.connect(lambda: self.copy(password["username"]))
 
         row.clicked.connect(
             lambda entry=password: self.select_password(entry),
@@ -396,6 +397,10 @@ class Vue(QMainWindow):
 
     def clear_clipboard(self, clipboard: QClipboard):
         clipboard.clear(QClipboard.Mode.Clipboard)
+
+    def copy(self, text: str):
+        clipboard = QApplication.clipboard()
+        clipboard.setText(text)
 
     def select_password(self, password: PasswordEntry | None):
         self.selected_password = password
