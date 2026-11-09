@@ -354,43 +354,45 @@ class Vue(QMainWindow):
         username_input: QLineEdit,
         password_input: QLineEdit,
     ):
-        # Champ "Titre", caché tant qu'on n'a pas cliqué sur Modifier
+        # Champ "Titre" ajouté en haut de la fenêtre
         name_label = QLabel("Titre")
         name_label.setObjectName("fieldLabel")
-        name_label.hide()
         name_input = QLineEdit(password["name"])
-        name_input.hide()
         layout.insertWidget(1, name_label)
         layout.insertWidget(2, name_input)
 
-        fields = (name_input, site_input, username_input, password_input)
+        # Champ "Nouveau mot de passe" sous le mot de passe actuel et sa case "Afficher",
+        # le mot de passe actuel reste en lecture seule
+        new_password_label = QLabel("Nouveau mot de passe")
+        new_password_label.setObjectName("fieldLabel")
+        new_password_input = QLineEdit()
+        new_password_input.setPlaceholderText("Laisser vide pour garder l'actuel")
+        position = layout.indexOf(password_input) + 2
+        layout.insertWidget(position, new_password_label)
+        layout.insertWidget(position + 1, new_password_input)
+
+        fields = (name_input, site_input, username_input, new_password_input)
 
         error_label = QLabel()
         error_label.setObjectName("errorLabel")
         error_label.setWordWrap(True)
         error_label.hide()
 
-        edit_button = QPushButton("Modifier")
-        edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
-
+        # Grisé tant que rien n'a été modifié
         save_button = QPushButton("Enregistrer")
-        save_button.setObjectName("unlockButton")
-        save_button.hide()
+        save_button.setEnabled(False)
 
-        def start_editing():
-            name_label.show()
-            name_input.show()
-            for field in fields:
-                field.setReadOnly(False)
-                # Entrée dans un champ enregistre, comme sur le bouton
-                field.returnPressed.connect(save)
-            edit_button.hide()
-            save_button.show()
+        def mark_as_changed():
+            # Le bouton devient vert pour montrer qu'il faut enregistrer
+            save_button.setEnabled(True)
+            save_button.setObjectName("success")
+            save_button.style().unpolish(save_button)
+            save_button.style().polish(save_button)
 
         def save():
-            # Si le champ affiche encore les faux points, on garde le vrai mot de passe
-            new_password = password_input.text()
-            if new_password == password_input.masked_password:
+            # Si "Nouveau mot de passe" est vide, on garde le mot de passe actuel
+            new_password = new_password_input.text()
+            if not new_password:
                 new_password = password_input.real_password
 
             try:
@@ -409,11 +411,16 @@ class Vue(QMainWindow):
             dialog.accept()
             self.refresh_passwords()
 
-        edit_button.clicked.connect(start_editing)
+        for field in fields:
+            field.setReadOnly(False)
+            # textEdited ne réagit qu'à ce que tape l'utilisateur
+            field.textEdited.connect(mark_as_changed)
+            # Entrée enregistre, seulement si le bouton est actif
+            field.returnPressed.connect(save_button.click)
+
         save_button.clicked.connect(save)
 
         edit_layout = QHBoxLayout()
-        edit_layout.addWidget(edit_button)
         edit_layout.addWidget(save_button)
         edit_layout.addStretch()
 
