@@ -31,7 +31,17 @@ class StyleSheet:
 
     QWidget#card {
         background-color: #383A40;
+        border: 1px solid transparent;
         border-radius: 8px;
+    }
+
+    QWidget#card:hover {
+        background-color: #3C3F45;
+    }
+
+    QWidget#card[selected="true"] {
+        background-color: #404249;
+        border: 1px solid #5865F2;
     }
 
     /* =========================

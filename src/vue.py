@@ -26,7 +26,22 @@ from model.storage import PasswordEntry
 
 
 class PasswordRow(QFrame):
+    clicked = Signal()
     double_clicked = Signal()
+
+    def __init__(self, password: PasswordEntry):
+        super().__init__()
+        self.password = password
+        self.selected = False
+        self.setProperty("selected", False)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+            event.accept()
+            return
+
+        super().mousePressEvent(event)
 
     def mouseDoubleClickEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -36,13 +51,28 @@ class PasswordRow(QFrame):
 
         super().mouseDoubleClickEvent(event)
 
+    def set_selected(self, selected: bool):
+        if self.selected == selected:
+            return
+
+        self.selected = selected
+        self.setProperty("selected", selected)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
+
 
 class Vue(QMainWindow):
+    password_selected = Signal(object)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Gestionnaire de mots de passe")
         self.resize(1280, 720)
         self.setStyleSheet(StyleSheet.MAIN)
+
+        self.selected_password: PasswordEntry | None = None
+        self._password_rows: list[PasswordRow] = []
 
         self.pages = QStackedWidget()
         self.setCentralWidget(self.pages)
@@ -255,12 +285,25 @@ class Vue(QMainWindow):
             if (widget := child.widget()) is not None:
                 widget.deleteLater()
 
-        for password in self.controleur.get_passwords():
-            self.password_list_layout.addWidget(self.make_password_row(password))
+        passwords = self.controleur.get_passwords()
+
+        # Garde la sélection si l'entrée existe toujours.
+        self.selected_password = next(
+            (password for password in passwords if password == self.selected_password),
+            None,
+        )
+
+        self._password_rows = []
+        for password in passwords:
+            row = self.make_password_row(password)
+            self._password_rows.append(row)
+            self.password_list_layout.addWidget(row)
         self.password_list_layout.addStretch()
 
-    def make_password_row(self, password: PasswordEntry) -> QWidget:
-        row = PasswordRow()
+        self._apply_selection()
+
+    def make_password_row(self, password: PasswordEntry) -> PasswordRow:
+        row = PasswordRow(password)
         row.setObjectName("card")
         row.setCursor(Qt.CursorShape.PointingHandCursor)
         row.setToolTip("Double-cliquez pour voir les détails.")
@@ -275,10 +318,23 @@ class Vue(QMainWindow):
         row_layout.addWidget(name_label)
         row_layout.addStretch()
 
+        row.clicked.connect(
+            lambda entry=password: self.select_password(entry),
+        )
         row.double_clicked.connect(
             lambda entry=password: self.show_password_details(entry),
         )
         return row
+
+    def select_password(self, password: PasswordEntry | None):
+        self.selected_password = password
+        self._apply_selection()
+        if password is not None:
+            self.password_selected.emit(password)
+
+    def _apply_selection(self):
+        for row in self._password_rows:
+            row.set_selected(row.password == self.selected_password)
 
     def show_password_details(self, password: PasswordEntry):
         dialog = QDialog(self)
