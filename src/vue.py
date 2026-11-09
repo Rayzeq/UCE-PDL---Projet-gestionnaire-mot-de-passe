@@ -1,3 +1,5 @@
+import sys
+import os
 import random
 
 from typing import TYPE_CHECKING
@@ -19,6 +21,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PySide6.QtGui import QIcon, QGuiApplication
+from PySide6.QtCore import QSize, QTimer
 
 from stylesheet import StyleSheet
 
@@ -318,6 +322,33 @@ class Vue(QMainWindow):
         row_layout.addWidget(name_label)
         row_layout.addStretch()
 
+        script_dir = os.path.dirname(os.path.abspath("../icons"))
+        # Path to the icon file
+        icon_path = os.path.join(script_dir, "icone_copie_mdp.png")
+        icon = QIcon(icon_path)
+
+        cp_pwd_button = QPushButton("")
+        cp_pwd_button.setIcon(icon)
+        cp_pwd_button.setIconSize(QSize(32, 32))
+
+        row_layout.addWidget(cp_pwd_button)
+
+        script_dir = os.path.dirname(os.path.abspath("../icons"))
+        # Path to the icon file
+        icon_path = os.path.join(script_dir, "icone_copie_identifiant.png")
+        icon = QIcon(icon_path)
+
+        cp_id_button = QPushButton("")
+        cp_id_button.setIcon(icon)
+        cp_id_button.setIconSize(QSize(32, 32))
+
+        row_layout.addWidget(cp_id_button)
+
+        cp_pwd_button.clicked.connect(
+            lambda: self.copy_password(password["password"])
+        )
+        cp_id_button.clicked.connect(lambda: self.copy_password(password["username"]))
+
         row.clicked.connect(
             lambda entry=password: self.select_password(entry),
         )
@@ -325,6 +356,22 @@ class Vue(QMainWindow):
             lambda entry=password: self.show_password_details(entry),
         )
         return row
+
+    def copy_password(self, entry):
+        clipboard = QGuiApplication.clipboard()
+        clipboard.setText(entry)
+
+        # Planifie l'effacement après 30 000 ms (30 secondes)
+        QTimer.singleShot(
+            30000, lambda: self.clear_clipboard_if_matches(entry)
+        )
+
+    def clear_clipboard_if_matches(self, entry_to_clear):
+        clipboard = QGuiApplication.clipboard()
+
+        # On vérifie si le presse-papiers contient toujours notre mot de passe
+        if clipboard.text() == entry_to_clear:
+            clipboard.clear()
 
     def select_password(self, password: PasswordEntry | None):
         self.selected_password = password
