@@ -3,7 +3,7 @@ import os
 import random
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QClipboard
+from PySide6.QtGui import QClipboard, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -93,6 +93,7 @@ class Vue(QMainWindow):
         self.set_add_new_pwd_sub_page()
         self.set_create_password_page()
         self.set_change_master_password_dialog()
+        self.set_keyboard_navigation()
 
         self.pages.addWidget(self.login_page)
         self.pages.addWidget(self.main_page)
@@ -389,6 +390,29 @@ class Vue(QMainWindow):
     def _apply_selection(self):
         for row in self._password_rows:
             row.set_selected(row.password == self.selected_password)
+
+    def set_keyboard_navigation(self):
+        # Flèches haut / bas pour changer la ligne sélectionnée dans la liste
+        up_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Up), self.main_page)
+        up_shortcut.activated.connect(lambda: self.move_selection(-1))
+
+        down_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Down), self.main_page)
+        down_shortcut.activated.connect(lambda: self.move_selection(1))
+
+    def move_selection(self, step: int):
+        # Rien ne se passe tant qu'aucune ligne n'est sélectionnée
+        if self.selected_password is None:
+            return
+
+        passwords = [row.password for row in self._password_rows]
+        index = passwords.index(self.selected_password) + step
+
+        # On s'arrête en haut et en bas de la liste
+        if 0 <= index < len(self._password_rows):
+            row = self._password_rows[index]
+            self.select_password(row.password)
+            # Fait défiler la liste pour que la ligne reste visible
+            self.main_page.findChild(QScrollArea).ensureWidgetVisible(row)
 
     def show_password_details(self, password: PasswordEntry):
         dialog = QDialog(self)
