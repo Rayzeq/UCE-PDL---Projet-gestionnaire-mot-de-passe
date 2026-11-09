@@ -38,12 +38,6 @@ class PasswordRow(QFrame):
         self.selected = False
         self.setProperty("selected", False)
 
-        self.shortcut_ctrl_c = QShortcut(QKeySequence("Ctrl+C"), self)
-        self.shortcut_ctrl_c.activated.connect(lambda: self.copy_temporarily(self.password["password"]))
-
-        self.shortcut_ctrl_l = QShortcut(QKeySequence("Ctrl+L"), self)
-        self.shortcut_ctrl_l.activated.connect(lambda: self.copy_temporarily(self.password["username"]))
-
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
@@ -98,6 +92,20 @@ class Vue(QMainWindow):
         self.pages.addWidget(self.create_password_page)
 
         self.pages.setCurrentWidget(self.login_page)
+
+        self.shortcut_ctrl_c = QShortcut(QKeySequence("Ctrl+C"), self)
+        self.shortcut_ctrl_c.activated.connect(
+            lambda: self.copy_temporarily(self.selected_password["password"])
+            if self.selected_password
+            else None
+        )
+
+        self.shortcut_ctrl_l = QShortcut(QKeySequence("Ctrl+L"), self)
+        self.shortcut_ctrl_l.activated.connect(
+            lambda: self.copy_temporarily(self.selected_password["username"])
+            if self.selected_password
+            else None
+        )
 
     def set_login_page(self):
         self.login_page = QWidget()
