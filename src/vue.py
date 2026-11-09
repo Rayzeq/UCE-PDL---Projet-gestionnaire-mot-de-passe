@@ -2,10 +2,10 @@ import sys
 import os
 import random
 
-from typing import TYPE_CHECKING
-
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QClipboard
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QDialog,
     QFileDialog,
@@ -24,9 +24,8 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QIcon, QGuiApplication
 from PySide6.QtCore import QSize, QTimer
 
-from stylesheet import StyleSheet
-
 from model.storage import PasswordEntry
+from stylesheet import StyleSheet
 
 
 class PasswordRow(QFrame):
@@ -64,6 +63,14 @@ class PasswordRow(QFrame):
         self.style().unpolish(self)
         self.style().polish(self)
         self.update()
+
+    def copy_temporarily(self):
+        clipboard = QApplication.clipboard()
+        clipboard.setText(self.password.password)
+        QTimer.singleShot(30 * 1000, self, lambda: self.clear_clipboard(clipboard))
+
+    def clear_clipboard(self, clipboard: QClipboard):
+        clipboard.clear(QClipboard.Mode.Clipboard)
 
 
 class Vue(QMainWindow):
@@ -282,7 +289,7 @@ class Vue(QMainWindow):
         layout.addLayout(buttons_layout)
 
     def display_add_new_pwd_sub_page(self):
-            self.dialog.exec()
+        self.dialog.exec()
 
     def refresh_passwords(self):
         while (child := self.password_list_layout.takeAt(0)) is not None:
@@ -400,7 +407,11 @@ class Vue(QMainWindow):
         layout.addSpacing(8)
 
         site_input = self._add_detail_field(layout, "Site", password["site"])
-        username_input = self._add_detail_field(layout, "Nom d'utilisateur", password["username"],)
+        username_input = self._add_detail_field(
+            layout,
+            "Nom d'utilisateur",
+            password["username"],
+        )
         password_input = self._add_detail_field(
             layout,
             "Mot de passe",
@@ -415,8 +426,7 @@ class Vue(QMainWindow):
                 password_input.setText(password_input.real_password)
             else:
                 possible_lengths = [
-                    n for n in range(8, 21)
-                    if n != len(password_input.real_password)
+                    n for n in range(8, 21) if n != len(password_input.real_password)
                 ]
 
                 display_length = random.choice(possible_lengths)
@@ -431,7 +441,12 @@ class Vue(QMainWindow):
         layout.addSpacing(8)
 
         self._add_edit_controls(
-            dialog, layout, password, site_input, username_input, password_input,
+            dialog,
+            layout,
+            password,
+            site_input,
+            username_input,
+            password_input,
         )
 
         close_button = QPushButton("Fermer")
@@ -549,10 +564,7 @@ class Vue(QMainWindow):
         if password:
             field.setEchoMode(QLineEdit.EchoMode.Normal)
 
-            possible_lengths = [
-                n for n in range(8, 21)
-                if n != len(value)
-            ]
+            possible_lengths = [n for n in range(8, 21) if n != len(value)]
 
             display_length = random.choice(possible_lengths)
             field.real_password = value
