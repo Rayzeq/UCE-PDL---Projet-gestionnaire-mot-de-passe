@@ -4,7 +4,7 @@ from model.storage import PasswordEntry
 
 
 class Controleur:
-    password: str
+    password: str | None = None
 
     def __init__(self, modele, vue):
         self.modele = modele
@@ -28,6 +28,7 @@ class Controleur:
                 login_password.clear()
                 self.password = value
                 self.vue.display(1)  # main page
+                self.vue.start_auto_lock()
             else:
                 login_error_label.setText("Erreur : mot de passe incorrect.")
                 login_error_label.show()
@@ -72,8 +73,25 @@ class Controleur:
     def edit_password(self, old_entry: PasswordEntry, name: str, site: str, username: str, password: str):
         self.modele.actions.edit_password(self.password, old_entry, name, site, username, password)
 
+    def delete_password(self, entry: PasswordEntry):
+        self.modele.actions.delete_password(self.password, entry)
+
     def import_passwords(self, path: str):
         self.modele.actions.import_json(self.password, path)
+
+    def logout(self):
+        """Verrouille le coffre-fort (déconnexion manuelle ou automatique)."""
+        self.password = None
+        self.vue.lock()
+
+    def connect_logout(self, logout_button: QPushButton):
+        logout_button.clicked.connect(self.logout)
+
+    def get_auto_lock_settings(self) -> tuple[bool, int]:
+        return self.modele.settings.load_auto_lock()
+
+    def set_auto_lock_settings(self, enabled: bool, minutes: int):
+        self.modele.settings.save_auto_lock(enabled, minutes)
 
     def show_first_page(self):
         if self.modele.storage.has_password():

@@ -71,6 +71,17 @@ def edit_password(
     storage.save(entries, master_password)
 
 
+def delete_password(master_password: str, entry: storage.PasswordEntry):
+    entries = storage.load(master_password)
+
+    try:
+        entries.remove(entry)
+    except ValueError:
+        return
+
+    storage.save(entries, master_password)
+
+
 def import_json(master_password: str, file_path):
     with open(file_path, encoding="utf-8") as f:
         data = json.load(f)

@@ -1,7 +1,7 @@
 import os
 import random
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QClipboard, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -14,8 +14,10 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QScrollArea,
+    QSpinBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -107,6 +109,14 @@ class Vue(QMainWindow):
                 else None
             ),
         )
+
+        # Verrouillage automatique après une période d'inactivité
+        self.auto_lock_timer = QTimer(self)
+        self.auto_lock_timer.setSingleShot(True)
+        self.auto_lock_timer.timeout.connect(self._auto_lock_on_timeout)
+
+        # Toute interaction avec l'application remet le compte à rebours à zéro
+        QApplication.instance().installEventFilter(self)
 
     def set_login_page(self):
         self.login_page = QWidget()
@@ -212,6 +222,7 @@ class Vue(QMainWindow):
         sidebar_layout.addWidget(button)
 
         logout_button = QPushButton("Se déconnecter")
+        self.logout_button = logout_button
         sidebar_layout.addWidget(logout_button)
 
         sidebar_layout.addStretch()
@@ -377,10 +388,21 @@ class Vue(QMainWindow):
 
         row_layout.addWidget(cp_id_button)
 
+        delete_button = QPushButton("Supprimer")
+        delete_button.setObjectName("danger")
+        delete_button.setToolTip("Supprimer ce mot de passe")
+        delete_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        row_layout.addWidget(delete_button)
+
         cp_pwd_button.clicked.connect(
             lambda: self.copy_temporarily(password["password"]),
         )
         cp_id_button.clicked.connect(lambda: self.copy(password["username"]))
+        delete_button.clicked.connect(
+            lambda _checked=False, entry=password: self.confirm_delete_password(
+                entry,
+            ),
+        )
 
         row.clicked.connect(
             lambda entry=password: self.select_password(entry),
@@ -401,6 +423,25 @@ class Vue(QMainWindow):
     def copy(self, text: str):
         clipboard = QApplication.clipboard()
         clipboard.setText(text)
+
+    def confirm_delete_password(self, password: PasswordEntry):
+        answer = QMessageBox.question(
+            self,
+            "Supprimer un mot de passe",
+            f"Voulez-vous vraiment supprimer « {password['name']} » ?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        self.controleur.delete_password(password)
+
+        if self.selected_password == password:
+            self.selected_password = None
+
+        self.refresh_passwords()
 
     def select_password(self, password: PasswordEntry | None):
         self.selected_password = password
@@ -697,12 +738,52 @@ class Vue(QMainWindow):
     def set_change_master_password_dialog(self):
         self.change_master_password_dialog = QDialog(self)
         dialog = self.change_master_password_dialog
-        dialog.setWindowTitle("Changer le mot de passe principal")
-        dialog.setFixedSize(420, 360)
+        dialog.setWindowTitle("Paramètres")
+        dialog.setFixedSize(460, 600)
 
         layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(36, 36, 36, 36)
-        layout.setSpacing(12)
+        layout.setContentsMargins(36, 32, 36, 32)
+        layout.setSpacing(10)
+
+        # --- Verrouillage automatique ---
+        auto_lock_title = QLabel("Verrouillage automatique")
+        auto_lock_title.setObjectName("heading")
+        layout.addWidget(auto_lock_title)
+        layout.addSpacing(4)
+
+        self.auto_lock_checkbox = QCheckBox(
+            "Verrouiller après une période d'inactivité",
+        )
+        layout.addWidget(self.auto_lock_checkbox)
+
+        delay_layout = QHBoxLayout()
+        delay_label = QLabel("Délai (minutes)")
+        self.auto_lock_minutes = QSpinBox()
+        self.auto_lock_minutes.setRange(1, 240)
+        self.auto_lock_minutes.setSuffix(" min")
+        self.auto_lock_minutes.setMinimumWidth(110)
+        delay_layout.addWidget(delay_label)
+        delay_layout.addStretch()
+        delay_layout.addWidget(self.auto_lock_minutes)
+        layout.addLayout(delay_layout)
+
+        self.auto_lock_checkbox.toggled.connect(self._on_auto_lock_toggled)
+        self.auto_lock_minutes.valueChanged.connect(
+            self._on_auto_lock_minutes_changed,
+        )
+
+        layout.addSpacing(12)
+
+        separator = QFrame()
+        separator.setFrameShape(QFrame.Shape.HLine)
+        separator.setFrameShadow(QFrame.Shadow.Sunken)
+        layout.addWidget(separator)
+
+        # --- Changement du mot de passe principal ---
+        master_title = QLabel("Mot de passe principal")
+        master_title.setObjectName("heading")
+        layout.addWidget(master_title)
+        layout.addSpacing(4)
 
         self.old_master_password = self._password_field("Ancien mot de passe")
         self.changed_master_password = self._password_field("Nouveau mot de passe")
@@ -739,13 +820,100 @@ class Vue(QMainWindow):
         self.changed_master_password.clear()
         self.changed_master_password_confirmation.clear()
         self.change_master_password_error_label.hide()
+
+        enabled, minutes = self.controleur.get_auto_lock_settings()
+        self.auto_lock_checkbox.blockSignals(True)
+        self.auto_lock_minutes.blockSignals(True)
+        self.auto_lock_checkbox.setChecked(enabled)
+        self.auto_lock_minutes.setValue(minutes)
+        self.auto_lock_minutes.setEnabled(enabled)
+        self.auto_lock_checkbox.blockSignals(False)
+        self.auto_lock_minutes.blockSignals(False)
+
         self.change_master_password_dialog.exec()
+
+    def _on_auto_lock_toggled(self, enabled: bool):
+        self.auto_lock_minutes.setEnabled(enabled)
+        self._save_auto_lock_settings()
+
+    def _on_auto_lock_minutes_changed(self, _minutes: int):
+        if self.auto_lock_checkbox.isChecked():
+            self._save_auto_lock_settings()
+
+    def _save_auto_lock_settings(self):
+        self.controleur.set_auto_lock_settings(
+            self.auto_lock_checkbox.isChecked(),
+            self.auto_lock_minutes.value(),
+        )
+        self.start_auto_lock()
+
+    def start_auto_lock(self):
+        """(Re)démarre le compte à rebours du verrouillage automatique."""
+        if self.pages.currentWidget() is not self.main_page:
+            self.auto_lock_timer.stop()
+            return
+
+        enabled, minutes = self.controleur.get_auto_lock_settings()
+        if not enabled:
+            self.auto_lock_timer.stop()
+            return
+
+        self.auto_lock_timer.setInterval(minutes * 60 * 1000)
+        self.auto_lock_timer.start()
+
+    def stop_auto_lock(self):
+        self.auto_lock_timer.stop()
+
+    def _auto_lock_on_timeout(self):
+        if self.pages.currentWidget() is self.main_page:
+            self.controleur.logout()
+
+    def eventFilter(self, watched, event):
+        # Toute interaction remet le délai d'inactivité à zéro
+        if event.type() in (
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.KeyPress,
+            QEvent.Type.Wheel,
+        ):
+            if self.auto_lock_timer.isActive():
+                self.auto_lock_timer.start()
+
+        return super().eventFilter(watched, event)
+
+    def lock(self):
+        """Verrouille l'interface et efface les données sensibles affichées."""
+        self.stop_auto_lock()
+
+        for dialog in self.findChildren(QDialog):
+            dialog.reject()
+
+        self.selected_password = None
+        self._password_rows = []
+
+        while (child := self.password_list_layout.takeAt(0)) is not None:
+            if (widget := child.widget()) is not None:
+                widget.deleteLater()
+
+        self.login_password.clear()
+        self.login_error_label.hide()
+
+        # Efface les mots de passe encore saisis dans les formulaires
+        self.add_new_mdp_password_input.clear()
+        self.old_master_password.clear()
+        self.changed_master_password.clear()
+        self.changed_master_password_confirmation.clear()
+
+        self.display(0)  # login page
+        self.login_password.setFocus()
 
     def ask_master_password(self):
         return self.login_password, self.login_error_label, self.login_button
 
     def ask_to_add_new_mdp(self):
         return self.ask_add_new_mdp_button
+
+    def ask_logout(self):
+        return self.logout_button
 
     def add_new_mdp(self):
         return (

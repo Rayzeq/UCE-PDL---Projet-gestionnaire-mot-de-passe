@@ -3,7 +3,7 @@ import json
 import pytest
 
 from src.model import storage
-from src.model.actions import add_password, import_json
+from src.model.actions import add_password, delete_password, import_json
 
 TEST_PASSWORD = "test"
 
@@ -14,7 +14,7 @@ def setup_function(function):
 
 
 def test_add_password_valid():
-    add_password(TEST_PASSWORD, "github.com", "user1", "pass123")
+    add_password(TEST_PASSWORD, "GitHub", "github.com", "user1", "pass123")
     entries = storage.load(TEST_PASSWORD)
     assert len(entries) == 1
     assert entries[0]["site"] == "github.com"
@@ -22,11 +22,20 @@ def test_add_password_valid():
 
 def test_add_password_missing_fields():
     with pytest.raises(ValueError):
-        add_password(TEST_PASSWORD, "", "user1", "pass123")
+        add_password(TEST_PASSWORD, "GitHub", "", "user1", "pass123")
     with pytest.raises(ValueError):
-        add_password(TEST_PASSWORD, "github.com", "", "pass123")
+        add_password(TEST_PASSWORD, "GitHub", "github.com", "", "pass123")
     with pytest.raises(ValueError):
-        add_password(TEST_PASSWORD, "github.com", "user1", "")
+        add_password(TEST_PASSWORD, "GitHub", "github.com", "user1", "")
+
+
+def test_delete_password():
+    add_password(TEST_PASSWORD, "GitHub", "github.com", "user1", "pass123")
+    entry = storage.load(TEST_PASSWORD)[0]
+
+    delete_password(TEST_PASSWORD, entry)
+
+    assert storage.load(TEST_PASSWORD) == []
 
 
 def test_import_json(tmp_path):

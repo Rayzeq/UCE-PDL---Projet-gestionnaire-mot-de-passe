@@ -19,6 +19,7 @@ def main():
     controleur.connect_master_password(login_password, login_error_label, login_button)
     controleur.connect_create_master_password(*vue.ask_new_master_password())
     controleur.connect_change_master_password(*vue.ask_change_master_password())
+    controleur.connect_logout(vue.ask_logout())
 
     controleur.ask_add_new_password(vue.ask_to_add_new_mdp())
 
