@@ -23,6 +23,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from model.generator import (
+    DEFAULT_PASSWORD_LENGTH,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+)
 from model.storage import PasswordEntry
 from stylesheet import StyleSheet
 
@@ -84,6 +89,7 @@ class Vue(QMainWindow):
         self.set_add_new_pwd_sub_page()
         self.set_create_password_page()
         self.set_change_master_password_dialog()
+        self.set_generate_password_dialog()
         self.set_keyboard_navigation()
 
         self.pages.addWidget(self.login_page)
@@ -217,6 +223,15 @@ class Vue(QMainWindow):
         self.ask_add_new_mdp_button = QPushButton("Ajouter un mot de passe")
         sidebar_layout.addWidget(self.ask_add_new_mdp_button)
 
+        self.generate_password_button = QPushButton("Générer un mot de passe")
+        self.generate_password_button.setToolTip(
+            "Ouvrir le générateur de mots de passe",
+        )
+        self.generate_password_button.clicked.connect(
+            lambda: self.open_password_generator(),
+        )
+        sidebar_layout.addWidget(self.generate_password_button)
+
         button = QPushButton("Importer des mots de passe")
         button.clicked.connect(self.prompt_import)
         sidebar_layout.addWidget(button)
@@ -273,11 +288,21 @@ class Vue(QMainWindow):
         )
         self.add_new_mdp_password_input.setPlaceholderText("Mot de passe")
 
-        show_password_checkbox = QCheckBox("Afficher le mot de passe")
-        show_password_checkbox.toggled.connect(
+        self.add_new_mdp_show_password_checkbox = QCheckBox(
+            "Afficher le mot de passe",
+        )
+        self.add_new_mdp_show_password_checkbox.toggled.connect(
             lambda checked: self.add_new_mdp_password_input.setEchoMode(
                 QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password,
             ),
+        )
+
+        self.add_new_mdp_generate_button = QPushButton("Générer")
+        self.add_new_mdp_generate_button.setToolTip(
+            "Générer un mot de passe avec les paramètres de votre choix",
+        )
+        self.add_new_mdp_generate_button.clicked.connect(
+            lambda: self.open_password_generator(self.add_new_mdp_password_input),
         )
 
         self.add_new_mdp_error_label = QLabel()
@@ -299,15 +324,35 @@ class Vue(QMainWindow):
         buttons_layout.addWidget(self.add_new_mdp_cancel_button)
         buttons_layout.addWidget(self.add_new_mdp_submit_button)
 
+        password_layout = QHBoxLayout()
+        password_layout.addWidget(self.add_new_mdp_password_input)
+        password_layout.addWidget(self.add_new_mdp_generate_button)
+
         layout.addWidget(self.add_new_mdp_name_input)
         layout.addWidget(self.add_new_mdp_url_input)
         layout.addWidget(self.add_new_mdp_username_input)
-        layout.addWidget(self.add_new_mdp_password_input)
-        layout.addWidget(show_password_checkbox)
+        layout.addLayout(password_layout)
+        layout.addWidget(self.add_new_mdp_show_password_checkbox)
         layout.addWidget(self.add_new_mdp_error_label)
         layout.addLayout(buttons_layout)
 
+    def reset_add_new_pwd_form(self):
+        """Vide le formulaire pour repartir d'une fenêtre propre."""
+        self.add_new_mdp_name_input.clear()
+        self.add_new_mdp_url_input.clear()
+        self.add_new_mdp_username_input.clear()
+        self.add_new_mdp_password_input.clear()
+
+        self.add_new_mdp_error_label.clear()
+        self.add_new_mdp_error_label.hide()
+
+        # Remet l'affichage masqué, sans laisser la case cochée d'une ouverture
+        # précédente.
+        self.add_new_mdp_show_password_checkbox.setChecked(False)
+        self.add_new_mdp_password_input.setEchoMode(QLineEdit.EchoMode.Password)
+
     def display_add_new_pwd_sub_page(self):
+        self.reset_add_new_pwd_form()
         self.dialog.exec()
 
     def refresh_passwords(self):
@@ -571,9 +616,24 @@ class Vue(QMainWindow):
         new_password_label.setObjectName("fieldLabel")
         new_password_input = QLineEdit()
         new_password_input.setPlaceholderText("Laisser vide pour garder l'actuel")
+        generate_new_password_button = QPushButton("Générer")
+        generate_new_password_button.setToolTip(
+            "Générer un mot de passe avec les paramètres de votre choix",
+        )
+        generate_new_password_button.clicked.connect(
+            lambda: self.open_password_generator(
+                new_password_input,
+                mark_as_changed,
+            ),
+        )
+
+        new_password_layout = QHBoxLayout()
+        new_password_layout.addWidget(new_password_input)
+        new_password_layout.addWidget(generate_new_password_button)
+
         position = layout.indexOf(password_input) + 2
         layout.insertWidget(position, new_password_label)
-        layout.insertWidget(position + 1, new_password_input)
+        layout.insertLayout(position + 1, new_password_layout)
 
         fields = (name_input, site_input, username_input, new_password_input)
 
@@ -905,6 +965,159 @@ class Vue(QMainWindow):
 
         self.display(0)  # login page
         self.login_password.setFocus()
+    def set_generate_password_dialog(self):
+        self.generate_password_dialog = QDialog(self)
+        dialog = self.generate_password_dialog
+        dialog.setWindowTitle("Générer un mot de passe")
+        dialog.setFixedSize(440, 470)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(10)
+
+        title = QLabel("Générer un mot de passe")
+        title.setObjectName("title")
+        layout.addWidget(title)
+        layout.addSpacing(4)
+
+        length_label = QLabel("Longueur du mot de passe")
+        length_label.setObjectName("fieldLabel")
+        self.generate_length_input = QSpinBox()
+        self.generate_length_input.setRange(
+            MIN_PASSWORD_LENGTH,
+            MAX_PASSWORD_LENGTH,
+        )
+        self.generate_length_input.setValue(DEFAULT_PASSWORD_LENGTH)
+
+        layout.addWidget(length_label)
+        layout.addWidget(self.generate_length_input)
+        layout.addSpacing(4)
+
+        characters_label = QLabel("Caractères à intégrer")
+        characters_label.setObjectName("fieldLabel")
+        layout.addWidget(characters_label)
+
+        self.generate_lowercase_checkbox = QCheckBox("Minuscules (a-z)")
+        self.generate_uppercase_checkbox = QCheckBox("Majuscules (A-Z)")
+        self.generate_digits_checkbox = QCheckBox("Chiffres (0-9)")
+        self.generate_symbols_checkbox = QCheckBox(
+            "Caractères spéciaux (!@#$…)",
+        )
+        self._generator_checkboxes = (
+            self.generate_lowercase_checkbox,
+            self.generate_uppercase_checkbox,
+            self.generate_digits_checkbox,
+            self.generate_symbols_checkbox,
+        )
+
+        for checkbox in self._generator_checkboxes:
+            checkbox.setChecked(True)
+            layout.addWidget(checkbox)
+
+        preview_label = QLabel("Aperçu")
+        preview_label.setObjectName("fieldLabel")
+        self.generate_preview_input = QLineEdit()
+        self.generate_preview_input.setReadOnly(True)
+
+        self.generate_preview_button = QPushButton("Régénérer")
+        preview_layout = QHBoxLayout()
+        preview_layout.addWidget(self.generate_preview_input)
+        preview_layout.addWidget(self.generate_preview_button)
+
+        self.generate_error_label = QLabel()
+        self.generate_error_label.setObjectName("errorLabel")
+        self.generate_error_label.setWordWrap(True)
+        self.generate_error_label.hide()
+
+        self.generate_apply_button = QPushButton("Utiliser ce mot de passe")
+        self.generate_apply_button.setObjectName("unlockButton")
+        self.generate_apply_button.setMinimumHeight(40)
+
+        cancel_button = QPushButton("Annuler")
+        cancel_button.clicked.connect(dialog.reject)
+
+        buttons_layout = QHBoxLayout()
+        buttons_layout.addWidget(cancel_button)
+        buttons_layout.addWidget(self.generate_apply_button)
+
+        layout.addSpacing(4)
+        layout.addWidget(preview_label)
+        layout.addLayout(preview_layout)
+        layout.addWidget(self.generate_error_label)
+        layout.addStretch()
+        layout.addLayout(buttons_layout)
+
+        self.generate_length_input.valueChanged.connect(
+            self.update_generated_preview,
+        )
+        for checkbox in self._generator_checkboxes:
+            checkbox.toggled.connect(self.update_generated_preview)
+        self.generate_preview_button.clicked.connect(
+            self.update_generated_preview,
+        )
+        self.generate_apply_button.clicked.connect(
+            self.apply_generated_password,
+        )
+
+        self._generator_target_input: QLineEdit | None = None
+        self._generator_on_applied = None
+
+    def open_password_generator(
+        self,
+        target_input: QLineEdit | None = None,
+        on_applied=None,
+    ):
+        self._generator_target_input = target_input
+        self._generator_on_applied = on_applied
+
+        # Sans champ cible, le mot de passe généré est copié dans le presse-papiers.
+        self.generate_apply_button.setText(
+            "Copier le mot de passe"
+            if target_input is None
+            else "Utiliser ce mot de passe",
+        )
+
+        self.update_generated_preview()
+        self.generate_password_dialog.exec()
+
+    def update_generated_preview(self, *_):
+        # Le contrôleur est branché après la construction de la vue.
+        if not hasattr(self, "controleur"):
+            return
+
+        try:
+            password = self.controleur.generate_password(
+                self.generate_length_input.value(),
+                self.generate_lowercase_checkbox.isChecked(),
+                self.generate_uppercase_checkbox.isChecked(),
+                self.generate_digits_checkbox.isChecked(),
+                self.generate_symbols_checkbox.isChecked(),
+            )
+        except ValueError as error:
+            self.generate_preview_input.clear()
+            self.generate_error_label.setText("Erreur : " + str(error))
+            self.generate_error_label.show()
+            self.generate_apply_button.setEnabled(False)
+            return
+
+        self.generate_preview_input.setText(password)
+        self.generate_apply_button.setEnabled(True)
+        self.generate_error_label.hide()
+
+    def apply_generated_password(self):
+        password = self.generate_preview_input.text()
+        if not password:
+            return
+
+        if self._generator_target_input is None:
+            # Ouvert depuis la page principale : on copie dans le presse-papiers.
+            self.copy_temporarily(password)
+        else:
+            self._generator_target_input.setText(password)
+            if self._generator_on_applied is not None:
+                self._generator_on_applied()
+
+        self.generate_password_dialog.accept()
 
     def ask_master_password(self):
         return self.login_password, self.login_error_label, self.login_button
